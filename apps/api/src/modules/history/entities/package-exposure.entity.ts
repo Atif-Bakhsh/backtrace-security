@@ -46,4 +46,7 @@ export class PackageExposureEntity {
   @ManyToOne(() => CommitEntity, { onDelete: 'CASCADE', nullable: true })
   @JoinColumn({ name: 'removed_commit_id' })
   removedCommit: CommitEntity | null;
+
+  @Column('boolean', { name: 'removed_on_or_before' })
+  removedOnOrBefore: boolean;
 }

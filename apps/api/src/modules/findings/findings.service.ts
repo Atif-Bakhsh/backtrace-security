@@ -52,9 +52,10 @@ export class FindingsService {
         .where({ status: 'open' })
         .groupBy('advisory.severity')
         .getRawMany<{ severity: Severity; count: number; malware: number }>(),
+      // The oldest one, so a single recent scan cannot hide a stale repository.
       this.repositories
         .createQueryBuilder('repository')
-        .select('max(repository.lastScannedAt)', 'lastScannedAt')
+        .select('min(repository.lastScannedAt)', 'lastScannedAt')
         .getRawOne<{ lastScannedAt: Date | null }>(),
     ]);
 

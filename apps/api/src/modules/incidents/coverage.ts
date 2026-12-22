@@ -5,9 +5,13 @@ import type { CoverageGapReason, IncidentSearchResponse } from './dto/incident-s
 export function describeCoverage(
   repositories: RepositoryEntity[],
 ): IncidentSearchResponse['coverage'] {
+  const searched = repositories.filter(({ indexedAt }) => indexedAt);
+  const checkedAt = searched.flatMap((repository) => repository.checkedAt ?? []);
   return {
     repositoriesTotal: repositories.length,
-    repositoriesSearched: repositories.filter(({ indexedAt }) => indexedAt).length,
+    repositoriesSearched: searched.length,
+    // The oldest one, so a single recent check cannot hide a stale repository.
+    checkedAt: checkedAt.sort((a, b) => a.getTime() - b.getTime())[0]?.toISOString() ?? null,
     gaps: repositories.flatMap((repository) =>
       gapReasons(repository).map((reason) => ({
         repositoryId: repository.id,
@@ -19,12 +23,13 @@ export function describeCoverage(
 }
 
 function gapReasons(repository: RepositoryEntity): CoverageGapReason[] {
-  if (repository.status === 'failed') return ['failed'];
-  if (!repository.indexedAt) return ['not_indexed'];
-  if (repository.lockfileCount === 0) return ['no_lockfile'];
-
   const reasons: CoverageGapReason[] = [];
+  if (repository.status === 'failed') reasons.push('failed');
+  else if (!repository.indexedAt) reasons.push('not_indexed');
+
+  if (repository.indexedAt && repository.lockfileCount === 0) reasons.push('no_lockfile');
   if (repository.historyTruncated) reasons.push('history_truncated');
+  if (repository.latestSnapshotUnreadable) reasons.push('latest_snapshot_unreadable');
   if (repository.skippedSnapshotCount > 0) reasons.push('snapshots_skipped');
   return reasons;
 }

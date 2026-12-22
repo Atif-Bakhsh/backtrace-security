@@ -12,7 +12,8 @@ const GITHUB_SEVERITIES: Record<string, Severity> = {
 
 export type AdvisoryRecord = Omit<AdvisoryEntity, 'url'>;
 
-export function toAdvisoryRecord(advisory: OsvAdvisory): AdvisoryRecord {
+/** @param osvModified from the match, because OSV rounds it differently in each endpoint */
+export function toAdvisoryRecord(advisory: OsvAdvisory, osvModified: string): AdvisoryRecord {
   const isMalware = [advisory.id, ...(advisory.aliases ?? [])].some((id) => MALWARE_ID.test(id));
   return {
     id: advisory.id,
@@ -22,7 +23,7 @@ export function toAdvisoryRecord(advisory: OsvAdvisory): AdvisoryRecord {
     isMalware,
     affected: affectedNpmPackages(advisory),
     publishedAt: advisory.published ? new Date(advisory.published) : null,
-    osvModified: advisory.modified,
+    osvModified,
   };
 }
 

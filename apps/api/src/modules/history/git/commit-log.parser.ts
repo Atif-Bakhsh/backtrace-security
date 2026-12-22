@@ -14,30 +14,33 @@ export type LockfileCommit = {
   changes: LockfileChange[];
 };
 
-const RECORD = '\x1e';
-const FIELD = '\x1f';
+const SEPARATOR = '\0';
+const FIELDS_PER_COMMIT = 5;
 const RAW_CHANGE = /^:\d+ \d+ ([0-9a-f]+) ([0-9a-f]+) [A-Z]\d*\t(.+)$/;
 const NO_BLOB = /^0+$/;
 
-export const COMMIT_LOG_FORMAT = '%x1e%H%x1f%cI%x1f%an%x1f%s';
+/** Separated by NUL, the one character a commit cannot contain, so no message can forge a record. */
+export const COMMIT_LOG_FORMAT = '%x00%H%x00%ct%x00%an%x00%s%x00';
 
 /** Parses `git log --raw` output written with COMMIT_LOG_FORMAT. */
 export function parseCommitLog(output: string): LockfileCommit[] {
-  return output.split(RECORD).slice(1).map(parseCommit);
-}
-
-function parseCommit(record: string): LockfileCommit {
-  const [header = '', ...lines] = record.split('\n');
-  const [sha = '', committedAt = '', authorName = '', subject = ''] = header.split(FIELD);
-
-  return {
-    sha,
-    committedAt: new Date(committedAt),
-    authorName,
-    subject,
-    pullRequestNumber: pullRequestNumberIn(subject),
-    changes: lines.flatMap(parseChange),
-  };
+  const fields = output.split(SEPARATOR).slice(1);
+  const commits: LockfileCommit[] = [];
+  for (let start = 0; start < fields.length; start += FIELDS_PER_COMMIT) {
+    const [sha = '', committedAt, authorName = '', subject = '', rawChanges = ''] = fields.slice(
+      start,
+      start + FIELDS_PER_COMMIT,
+    );
+    commits.push({
+      sha,
+      committedAt: new Date(Number(committedAt) * 1000),
+      authorName,
+      subject,
+      pullRequestNumber: pullRequestNumberIn(subject),
+      changes: rawChanges.split('\n').flatMap(parseChange),
+    });
+  }
+  return commits;
 }
 
 function parseChange(line: string): LockfileChange[] {
@@ -50,6 +53,6 @@ function parseChange(line: string): LockfileChange[] {
 
 /** Reads the number GitHub writes into merge and squash commit subjects. */
 export function pullRequestNumberIn(subject: string): number | null {
-  const match = /^Merge pull request #(\d+) /.exec(subject) ?? /\(#(\d+)\)$/.exec(subject);
+  const match = /^Merge pull request #(\d{1,9}) /.exec(subject) ?? /\(#(\d{1,9})\)$/.exec(subject);
   return match ? Number(match[1]) : null;
 }

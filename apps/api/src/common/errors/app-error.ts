@@ -9,6 +9,7 @@ export type ErrorCode =
   | 'REPOSITORY_LIMIT_REACHED'
   | 'ROUTE_NOT_FOUND'
   | 'RATE_LIMITED'
+  | 'SERVICE_UNAVAILABLE'
   | 'INTERNAL_ERROR';
 
 /** An expected failure with a stable code and a message that is safe to show. */

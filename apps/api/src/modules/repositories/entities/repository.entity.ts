@@ -37,6 +37,7 @@ export class RepositoryEntity {
   @Column('text', { name: 'head_sha', nullable: true })
   headSha: string | null;
 
+  /** Lockfiles on the default branch now. */
   @Column('int', { name: 'lockfile_count', default: 0 })
   lockfileCount: number;
 
@@ -49,8 +50,16 @@ export class RepositoryEntity {
   @Column('boolean', { name: 'history_truncated', default: false })
   historyTruncated: boolean;
 
+  @Column('boolean', { name: 'latest_snapshot_unreadable', default: false })
+  latestSnapshotUnreadable: boolean;
+
+  /** When stored history last changed. */
   @Column('timestamptz', { name: 'indexed_at', nullable: true })
   indexedAt: Date | null;
+
+  /** When the default branch was last compared with stored history. */
+  @Column('timestamptz', { name: 'checked_at', nullable: true })
+  checkedAt: Date | null;
 
   @Column('timestamptz', { name: 'last_scanned_at', nullable: true })
   lastScannedAt: Date | null;

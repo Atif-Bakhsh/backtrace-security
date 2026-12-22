@@ -29,7 +29,11 @@ export class IndexingService {
     try {
       const head = await this.workspace.readHead(repository);
       if (head.sha === repository.headSha) {
-        await this.repositories.update(repository.id, { status: 'ready', failureCode: null });
+        await this.repositories.update(repository.id, {
+          status: 'ready',
+          failureCode: null,
+          checkedAt: new Date(),
+        });
         return;
       }
 
@@ -40,21 +44,26 @@ export class IndexingService {
         gitDir,
         head.sha,
         repository.source === 'github'
-          ? (blobIds) => this.workspace.fetch(gitDir, blobIds)
+          ? (blobIds) => this.workspace.fetchBlobs(gitDir, blobIds)
           : undefined,
       );
 
       await this.dataSource.transaction(async (manager) => {
+        // Two runs for one repository wait for each other instead of colliding.
+        await manager.query('SELECT 1 FROM repositories WHERE id = $1 FOR UPDATE', [repository.id]);
         await this.replaceHistory(manager, repository.id, history);
         await manager.update(RepositoryEntity, repository.id, {
           status: 'ready',
+          failureCode: null,
           defaultBranch: head.branch,
           headSha: head.sha,
-          lockfileCount: history.lockfilePaths.length,
+          lockfileCount: history.presentLockfileCount,
           snapshotCount: history.snapshotCount,
           skippedSnapshotCount: history.skippedSnapshotCount,
           historyTruncated: history.isTruncated,
+          latestSnapshotUnreadable: history.latestSnapshotUnreadable,
           indexedAt: new Date(),
+          checkedAt: new Date(),
         });
       });
       this.logger.log(
@@ -118,16 +127,17 @@ export class IndexingService {
         introduced_commit_id: commitIds.get(exposure.introducedBy),
         introduced_on_or_before: exposure.introducedOnOrBefore,
         removed_commit_id: exposure.removedBy && commitIds.get(exposure.removedBy),
+        removed_on_or_before: exposure.removedOnOrBefore,
       }));
       await manager.query(
         `INSERT INTO package_exposures (
            lockfile_id, package_name, version, is_direct, is_dev_only, dependency_path,
-           introduced_commit_id, introduced_on_or_before, removed_commit_id
+           introduced_commit_id, introduced_on_or_before, removed_commit_id, removed_on_or_before
          )
          SELECT * FROM jsonb_to_recordset($1::jsonb) AS row(
            lockfile_id uuid, package_name text, version text, is_direct boolean, is_dev_only boolean,
            dependency_path text[], introduced_commit_id uuid, introduced_on_or_before boolean,
-           removed_commit_id uuid
+           removed_commit_id uuid, removed_on_or_before boolean
          )`,
         [JSON.stringify(rows)],
       );

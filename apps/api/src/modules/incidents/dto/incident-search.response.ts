@@ -3,7 +3,12 @@ import type { RepositorySummary } from '../../repositories/dto/repository.respon
 
 export type Verdict = 'exposed' | 'previously_exposed' | 'no_match';
 export type CoverageGapReason =
-  'not_indexed' | 'failed' | 'no_lockfile' | 'history_truncated' | 'snapshots_skipped';
+  | 'not_indexed'
+  | 'failed'
+  | 'no_lockfile'
+  | 'history_truncated'
+  | 'latest_snapshot_unreadable'
+  | 'snapshots_skipped';
 
 export type CoverageGap = { repositoryId: string; fullName: string; reason: CoverageGapReason };
 
@@ -19,6 +24,7 @@ export type ExposureResponse = {
   introduced: CommitRef;
   introducedOnOrBefore: boolean;
   removed: CommitRef | null;
+  removedOnOrBefore: boolean;
   status: 'present' | 'removed';
   exposedForSeconds: number;
 };
@@ -26,6 +32,11 @@ export type ExposureResponse = {
 export type IncidentSearchResponse = {
   query: { packageName: string; versionRange: string | null };
   verdict: Verdict;
-  coverage: { repositoriesTotal: number; repositoriesSearched: number; gaps: CoverageGap[] };
+  coverage: {
+    repositoriesTotal: number;
+    repositoriesSearched: number;
+    checkedAt: string | null;
+    gaps: CoverageGap[];
+  };
   matches: ExposureResponse[];
 };

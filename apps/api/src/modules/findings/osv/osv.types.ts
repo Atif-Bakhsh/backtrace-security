@@ -3,7 +3,6 @@ export type OsvEvent = { introduced?: string; fixed?: string; last_affected?: st
 
 export type OsvAdvisory = {
   id: string;
-  modified: string;
   published?: string;
   withdrawn?: string;
   aliases?: string[];

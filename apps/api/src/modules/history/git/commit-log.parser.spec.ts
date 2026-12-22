@@ -6,10 +6,10 @@ const BLOB = 'a'.repeat(40);
 describe('parseCommitLog', () => {
   it('reads commits with created, changed and deleted lockfiles', () => {
     const output =
-      `\x1esha2\x1f2025-09-10T09:00:00+03:00\x1fSara\x1fAdd app (#7)\n\n` +
+      `\0sha2\0${1757484000}\0Sara\0Add app (#7)\0\n\n` +
       `:100644 100644 ${BLOB} ${BLOB} M\tpackage-lock.json\n` +
       `:000000 100644 ${ZERO} ${BLOB} A\tapps/my app/package-lock.json\n` +
-      `\x1esha1\x1f2025-09-09T09:00:00+03:00\x1fOmar\x1fRemove app\n\n` +
+      `\0sha1\0${1757397600}\0Omar\0Remove app\0\n\n` +
       `:100644 000000 ${BLOB} ${ZERO} D\tpackage-lock.json\n`;
 
     const [second, first] = parseCommitLog(output);
@@ -37,6 +37,7 @@ describe('pullRequestNumberIn', () => {
     ['Revert "Bump debug (#108)" (#109)', 109],
     ['Fixes #12 in the parser', null],
     ['Revert "Bump debug (#108)"', null],
+    ['Imported from tracker (#20240915001)', null],
   ])('%s', (subject, expected) => {
     expect(pullRequestNumberIn(subject)).toBe(expected);
   });

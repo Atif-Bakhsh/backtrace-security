@@ -11,7 +11,6 @@ type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 const ADVISORIES: Record<string, OsvAdvisory> = {
   'GHSA-high': {
     id: 'GHSA-high',
-    modified: '1',
     summary: 'A is vulnerable',
     database_specific: { severity: 'HIGH' },
     affected: [
@@ -21,7 +20,7 @@ const ADVISORIES: Record<string, OsvAdvisory> = {
       },
     ],
   },
-  'MAL-1': { id: 'MAL-1', modified: '1', summary: 'B is malware' },
+  'MAL-1': { id: 'MAL-1', summary: 'B is malware' },
 };
 
 describe('Findings and repositories', () => {
@@ -37,7 +36,7 @@ describe('Findings and repositories', () => {
     test.osv.findMatches.mockReset().mockImplementation((packages: PackageVersion[]) =>
       packages.map(({ packageName, version }) => {
         const id = vulnerable[`${packageName}@${version}`];
-        return id ? [{ id, modified: ADVISORIES[id]!.modified }] : [];
+        return id ? [{ id, modified: '1' }] : [];
       }),
     );
     test.osv.getAdvisories
@@ -170,5 +169,18 @@ describe('Findings and repositories', () => {
     expect(unknown.body.code).toBe('REPOSITORY_NOT_FOUND');
     const route = await request(test.server).get('/api/v1/nothing').expect(404);
     expect(route.body.code).toBe('ROUTE_NOT_FOUND');
+    const oversized = await request(test.server)
+      .post('/api/v1/repositories')
+      .send({ url: 'x'.repeat(200_000) })
+      .expect(413);
+    expect(oversized.body.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('reports itself unhealthy when the database is gone', async () => {
+    await request(test.server).get('/api/v1/health').expect(200, { status: 'ok' });
+    const query = jest.spyOn(test.dataSource, 'query').mockRejectedValueOnce(new Error('gone'));
+    const { body } = await request(test.server).get('/api/v1/health').expect(503);
+    expect(body.code).toBe('SERVICE_UNAVAILABLE');
+    query.mockRestore();
   });
 });

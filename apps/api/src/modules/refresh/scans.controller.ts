@@ -13,6 +13,7 @@ export class ScansController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Refresh every repository and check it against OSV now' })
   async start() {
-    return { status: await this.refreshService.requestScan() };
+    await this.refreshService.refreshAll();
+    return { status: 'queued' };
   }
 }

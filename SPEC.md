@@ -20,7 +20,7 @@ Repositories are either public GitHub repositories added by URL or generated sam
 
 1. **Exposed is not breached.** A lockfile proves a version was specified. It does not prove it was installed or that it ran. The copy never says "hacked".
 2. **No match is not "safe".** Every answer reports what was checked, and lists repositories whose history is incomplete.
-3. **Default branch only.** History is read along first parents, so dates mean "when this reached the default branch".
+3. **Default branch only.** History is read along first parents, so dates mean "when this reached the default branch". Work pushed directly, without a pull request, carries the date it was committed, which can be earlier.
 4. **Never install, never execute.** Lockfiles are parsed as data.
 5. **Do not store author email addresses.**
 
@@ -41,7 +41,7 @@ Pull request numbers come from the subjects GitHub writes (`Merge pull request #
 
 | Limit | Default | When reached |
 | --- | --- | --- |
-| Commits indexed per repository | 1,500 newest | History is marked truncated; first dates read "on or before" |
+| Commits indexed per repository | 1,500 newest | History is marked truncated. The oldest commit read describes every lockfile there was, dated "on or before" |
 | Lockfile size | 25 MB | Snapshot skipped and counted |
 | Git command time | 120 s | Indexing fails with `GIT_TIMEOUT` |
 | Repositories | 50 | `REPOSITORY_LIMIT_REACHED` |
@@ -59,7 +59,7 @@ Base path `/api/v1`. JSON. Dates are ISO 8601 UTC. Errors: `{ statusCode, code, 
 | GET | `/incidents/search?package&version` | `IncidentSearchResult`; `version` is optional and accepts any npm range |
 | GET | `/findings?page&limit&status&severity&repositoryId&orderBy&order` | `Page<Finding>` |
 | GET | `/findings/summary` | `FindingsSummary` |
-| POST | `/scans` | 202 `{ status: 'queued' \| 'already_running' }` |
+| POST | `/scans` | 202 `{ status: 'queued' }` |
 | GET | `/health` | `{ status: 'ok' }` or 503 |
 
 ```ts
@@ -73,7 +73,9 @@ type Repository = {
   failureCode: 'REPOSITORY_NOT_ACCESSIBLE' | 'GIT_TIMEOUT' | 'INDEXING_FAILED' | null;
   lockfileCount: number; snapshotCount: number; skippedSnapshotCount: number;
   historyTruncated: boolean; openFindingCount: number;
-  indexedAt: string | null; lastScannedAt: string | null; createdAt: string;
+  indexedAt: string | null; // stored history last changed
+  checkedAt: string | null; // branch last compared with stored history
+  lastScannedAt: string | null; createdAt: string;
 };
 
 type CommitRef = {
@@ -93,8 +95,10 @@ type IncidentSearchResult = {
   verdict: 'exposed' | 'previously_exposed' | 'no_match';
   coverage: {
     repositoriesTotal: number; repositoriesSearched: number;
+    checkedAt: string | null; // the oldest among searched repositories
     gaps: { repositoryId: string; fullName: string;
-      reason: 'not_indexed' | 'failed' | 'no_lockfile' | 'history_truncated' | 'snapshots_skipped' }[];
+      reason: 'not_indexed' | 'failed' | 'no_lockfile' | 'history_truncated'
+        | 'latest_snapshot_unreadable' | 'snapshots_skipped' }[];
   };
   matches: Exposure[]; // present first, then most recently introduced
 };
@@ -102,11 +106,11 @@ type IncidentSearchResult = {
 type Exposure = {
   id: string; repository: { id: string; fullName: string; source: 'github' | 'demo' };
   lockfilePath: string; packageName: string; version: string;
-  isDirect: boolean | null;          // null: a v1 lockfile does not say
+  isDirect: boolean | null;          // when introduced; null: a v1 lockfile does not say
   isDevOnly: boolean;
   dependencyPath: string[] | null;   // ['eslint', 'debug']; null when unknown
   introduced: CommitRef; introducedOnOrBefore: boolean;
-  removed: CommitRef | null; status: 'present' | 'removed';
+  removed: CommitRef | null; removedOnOrBefore: boolean; status: 'present' | 'removed';
   exposedForSeconds: number;         // until removal, or until now
 };
 
@@ -122,13 +126,13 @@ type Finding = {
 };
 
 type FindingsSummary = {
-  open: Record<Severity, number> & { malware: number; total: number }; lastScannedAt: string | null;
+  open: Record<Severity, number> & { malware: number; total: number }; lastScannedAt: string | null; // the oldest
 };
 ```
 
 `orderBy` is `severity` (default), `firstDetectedAt` or `packageName`; `order` is `asc` or `desc` (default).
 
-Error codes: `VALIDATION_FAILED`, `INVALID_REPOSITORY_URL`, `INVALID_VERSION_RANGE`, `REPOSITORY_NOT_FOUND`, `REPOSITORY_NOT_ACCESSIBLE` (422), `REPOSITORY_LIMIT_REACHED`, `ROUTE_NOT_FOUND`, `RATE_LIMITED`, `INTERNAL_ERROR`.
+Error codes: `VALIDATION_FAILED`, `INVALID_REPOSITORY_URL`, `INVALID_VERSION_RANGE`, `REPOSITORY_NOT_FOUND`, `REPOSITORY_NOT_ACCESSIBLE` (422), `REPOSITORY_LIMIT_REACHED`, `ROUTE_NOT_FOUND`, `RATE_LIMITED`, `SERVICE_UNAVAILABLE`, `INTERNAL_ERROR`.
 
 ## Sample data
 
