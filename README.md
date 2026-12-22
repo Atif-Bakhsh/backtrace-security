@@ -4,7 +4,7 @@
 
 When a package is hijacked, scanners tell you about the code you have today. They cannot tell you about the version you merged on Monday and replaced on Wednesday. Git remembers. Backtrace reads every past version of `package-lock.json` on the default branch and makes that history searchable.
 
-![Search result showing when debug 4.4.2 was present](docs/images/search.png)
+![Search result showing when debug 4.4.2 was present](docs/images/search.jpg)
 
 ## Try it
 
@@ -22,7 +22,12 @@ Open [localhost:3000](http://localhost:3000) and search for `debug` `4.4.2`. The
 
 The four sample repositories have invented teams but use package versions from real incidents. Only their names and versions are written to lockfiles. Nothing is downloaded or installed. You can also add any public GitHub repository by its URL. No API key is needed.
 
-To run everything in containers: `docker compose --profile app up --build`.
+To run everything in containers instead:
+
+```bash
+docker compose --profile app up --build -d
+docker compose exec api node dist/scripts/seed-demo.js   # add sample repositories
+```
 
 ## How it works
 
@@ -37,7 +42,7 @@ flowchart LR
     Worker --> PG
 ```
 
-**It stores stays, not snapshots.** A lockfile with 1,000 packages that changed 500 times would be half a million rows. Backtrace keeps one row for each continuous stay of a package version, with the commit that introduced it and the commit that removed it. A search is a lookup on one index.
+**It stores stays, not snapshots.** A lockfile with 1,000 packages that changed 500 times would be half a million rows. Backtrace keeps one row for each continuous stay of a package version, with the commit that introduced it and the commit that removed it. A search is a lookup on one index. For `actions/checkout`, 59 lockfile versions come to 33,298 package rows, stored as 1,751 stays.
 
 **It reads history with git, not the GitHub API.** A partial clone downloads commits and folders without file contents. One request then fetches only the lockfiles. That avoids API keys and the limit of 60 unauthenticated requests an hour.
 

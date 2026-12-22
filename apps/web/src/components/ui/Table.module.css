@@ -1,0 +1,42 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.table th {
+  padding: 0 16px 10px 0;
+  color: var(--text-muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 16px 16px 16px 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.table .numeric {
+  padding-right: 48px;
+  text-align: right;
+}
+
+.narrowOnly {
+  display: none;
+}
+
+@media (width < 760px) {
+  .table .wideOnly {
+    display: none;
+  }
+
+  .narrowOnly {
+    display: block;
+  }
+}

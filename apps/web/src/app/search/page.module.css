@@ -1,0 +1,13 @@
+.form {
+  margin-top: 32px;
+}
+
+.results {
+  margin-top: 56px;
+}
+
+@media (width < 480px) {
+  .results {
+    margin-top: 40px;
+  }
+}

@@ -1,0 +1,17 @@
+.scan {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.message {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (width < 640px) {
+  .scan {
+    align-items: flex-start;
+  }
+}

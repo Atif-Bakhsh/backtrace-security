@@ -1,0 +1,57 @@
+.label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  max-width: 620px;
+}
+
+.row > button {
+  min-height: 42px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+}
+
+.input::placeholder {
+  color: var(--text-faint);
+  opacity: 1;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--text);
+}
+
+.message {
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.row:has([aria-invalid='true']) + .message {
+  color: var(--text);
+}
+
+@media (width < 560px) {
+  .row {
+    flex-direction: column;
+  }
+
+  .input {
+    flex: none;
+  }
+}

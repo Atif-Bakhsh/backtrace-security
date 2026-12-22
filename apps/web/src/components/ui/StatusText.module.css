@@ -1,0 +1,27 @@
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.status::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-faint);
+  content: '';
+}
+
+.present::before {
+  background: var(--red);
+}
+
+.resolved::before {
+  background: var(--green);
+}
+
+.pending::before {
+  border: 1.5px solid var(--text-muted);
+  background: none;
+}
