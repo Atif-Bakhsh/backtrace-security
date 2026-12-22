@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+
+# Install scripts are the usual entry point for npm malware, so none run by default.
+allowBuilds:
+  '@scarf/scarf': false
+  msgpackr-extract: false
+  sharp: false
+  unrs-resolver: false
+  '@swc/core': false
+  esbuild: false
+  '@parcel/watcher': false

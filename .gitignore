@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.next/
+coverage/
+.data/
+.env
+.env.local
+*.log
+*.tsbuildinfo
+.DS_Store
+next-env.d.ts
+# Personal study notes, not part of the product
+/study/
+.claude/

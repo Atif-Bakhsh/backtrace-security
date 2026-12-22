@@ -1,0 +1,151 @@
+import request from 'supertest';
+import { IndexingService } from '../src/modules/history/indexing.service';
+import { createTestApp } from './test-app';
+
+type TestApp = Awaited<ReturnType<typeof createTestApp>>;
+
+describe('Indexing and incident search', () => {
+  let test: TestApp;
+  let indexing: IndexingService;
+
+  beforeAll(async () => {
+    test = await createTestApp();
+    indexing = test.app.get(IndexingService, { strict: false });
+  });
+  afterAll(() => test.close());
+  afterEach(() => test.dataSource.query('TRUNCATE repositories CASCADE'));
+
+  const search = (query: Record<string, string>) =>
+    request(test.server).get('/api/v1/incidents/search').query(query);
+
+  it('reports when a version arrived, when it left, and what brought it in', async () => {
+    const repository = await test.createRepository('web');
+    repository.git
+      .lock({ debug: '4.4.1' })
+      .commit({ at: '2025-09-01T00:00:00Z', message: 'Start (#1)' });
+    repository.git
+      .lock({ debug: '4.4.2' })
+      .commit({ at: '2025-09-08T00:00:00Z', message: 'Update (#2)', author: 'Omar' });
+    repository.git
+      .lock({ debug: '4.4.1' })
+      .commit({ at: '2025-09-08T06:00:00Z', message: 'Revert (#3)' });
+    await indexing.index(await repository.load());
+
+    const { body } = await search({ package: 'debug', version: '4.4.2' }).expect(200);
+
+    expect(body.verdict).toBe('previously_exposed');
+    expect(body.coverage).toEqual({ repositoriesTotal: 1, repositoriesSearched: 1, gaps: [] });
+    expect(body.matches).toHaveLength(1);
+    expect(body.matches[0]).toMatchObject({
+      status: 'removed',
+      isDirect: true,
+      dependencyPath: ['debug'],
+      exposedForSeconds: 6 * 60 * 60,
+      introduced: { authorName: 'Omar', pullRequest: { number: 2, url: null } },
+      removed: { pullRequest: { number: 3 } },
+    });
+  });
+
+  it('accepts ranges, including prerelease versions, and puts present matches first', async () => {
+    const repository = await test.createRepository('web');
+    const packages = [{ a: '1.0.0' }, { a: '1.1.0-beta.1' }, { a: '2.0.0' }];
+    packages.forEach((locked, day) =>
+      repository.git.lock(locked).commit({ at: `2025-01-0${day + 1}T00:00:00Z`, message: 'x' }),
+    );
+    await indexing.index(await repository.load());
+
+    const versionsFor = async (version?: string) => {
+      const { body } = await search({ package: 'a', ...(version && { version }) }).expect(200);
+      return [body.verdict, ...body.matches.map((match: { version: string }) => match.version)];
+    };
+    expect(await versionsFor()).toEqual(['exposed', '2.0.0', '1.1.0-beta.1', '1.0.0']);
+    expect(await versionsFor('>=1.0.0 <2.0.0')).toEqual([
+      'previously_exposed',
+      '1.1.0-beta.1',
+      '1.0.0',
+    ]);
+    expect(await versionsFor('9.0.0')).toEqual(['no_match']);
+  });
+
+  it('replaces history when the branch moves, and does nothing when it has not', async () => {
+    const repository = await test.createRepository('web');
+    repository.git.lock({ a: '1.0.0' }).commit({ at: '2025-01-01T00:00:00Z', message: 'One' });
+    await indexing.index(await repository.load());
+    const { indexedAt } = await repository.load();
+
+    await indexing.index(await repository.load());
+    expect((await repository.load()).indexedAt).toEqual(indexedAt);
+
+    repository.git.lock({ a: '2.0.0' }).commit({ at: '2025-01-02T00:00:00Z', message: 'Two' });
+    await indexing.index(await repository.load());
+    const { body } = await search({ package: 'a' });
+    expect(body.matches.map(({ version }: { version: string }) => version)).toEqual([
+      '2.0.0',
+      '1.0.0',
+    ]);
+  });
+
+  it('keeps the old history and says so when an update fails', async () => {
+    const repository = await test.createRepository('web');
+    repository.git.lock({ a: '1.0.0' }).commit({ at: '2025-01-01T00:00:00Z', message: 'One' });
+    await indexing.index(await repository.load());
+    repository.git.destroy();
+
+    await expect(indexing.index(await repository.load())).rejects.toThrow();
+
+    const { body } = await search({ package: 'a' });
+    expect(body.matches).toHaveLength(1);
+    expect(body.coverage.gaps).toEqual([
+      { repositoryId: repository.id, fullName: 'test/web', reason: 'failed' },
+    ]);
+  });
+
+  it('never reports no match without saying what it could not see', async () => {
+    await test.createRepository('waiting');
+    const { body } = await search({ package: 'a' });
+    expect(body).toMatchObject({
+      verdict: 'no_match',
+      coverage: {
+        repositoriesTotal: 1,
+        repositoriesSearched: 0,
+        gaps: [{ reason: 'not_indexed' }],
+      },
+    });
+  });
+
+  it('lists the package changes in each commit, newest first', async () => {
+    const repository = await test.createRepository('web');
+    const many = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`p${i}`, '1.0.0']));
+    repository.git.lock(many).commit({ at: '2025-01-01T00:00:00Z', message: 'One' });
+    repository.git
+      .lock({ ...many, p0: '2.0.0' })
+      .commit({ at: '2025-01-02T00:00:00Z', message: 'Two' });
+    repository.git
+      .write('package-lock.json', JSON.stringify({ lockfileVersion: 3, packages: {} }))
+      .commit({ at: '2025-01-03T00:00:00Z', message: 'Clear' });
+    await indexing.index(await repository.load());
+
+    const { body } = await request(test.server)
+      .get(`/api/v1/repositories/${repository.id}/changes`)
+      .query({ limit: 2, page: 1 })
+      .expect(200);
+    expect(body.meta).toEqual({ page: 1, limit: 2, total: 3, totalPages: 2 });
+    expect(body.items[0]).toMatchObject({ addedCount: 0, removedCount: 25 });
+    expect(body.items[0].removed).toHaveLength(20);
+    expect(body.items[1]).toMatchObject({
+      commit: { subject: 'Two' },
+      added: [{ packageName: 'p0', version: '2.0.0' }],
+      removed: [{ packageName: 'p0', version: '1.0.0' }],
+    });
+  });
+
+  it.each([
+    [{}, 'VALIDATION_FAILED'],
+    [{ package: 'not a package' }, 'VALIDATION_FAILED'],
+    [{ package: 'a', surprise: '1' }, 'VALIDATION_FAILED'],
+    [{ package: 'a', version: 'newest' }, 'INVALID_VERSION_RANGE'],
+  ])('rejects %j', async (query, code) => {
+    const { body } = await search(query).expect(400);
+    expect(body).toMatchObject({ statusCode: 400, code });
+  });
+});

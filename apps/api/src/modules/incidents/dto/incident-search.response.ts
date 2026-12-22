@@ -1,0 +1,31 @@
+import type { CommitRef } from '../../history/commit-ref';
+import type { RepositorySummary } from '../../repositories/dto/repository.response';
+
+export type Verdict = 'exposed' | 'previously_exposed' | 'no_match';
+export type CoverageGapReason =
+  'not_indexed' | 'failed' | 'no_lockfile' | 'history_truncated' | 'snapshots_skipped';
+
+export type CoverageGap = { repositoryId: string; fullName: string; reason: CoverageGapReason };
+
+export type ExposureResponse = {
+  id: string;
+  repository: RepositorySummary;
+  lockfilePath: string;
+  packageName: string;
+  version: string;
+  isDirect: boolean | null;
+  isDevOnly: boolean;
+  dependencyPath: string[] | null;
+  introduced: CommitRef;
+  introducedOnOrBefore: boolean;
+  removed: CommitRef | null;
+  status: 'present' | 'removed';
+  exposedForSeconds: number;
+};
+
+export type IncidentSearchResponse = {
+  query: { packageName: string; versionRange: string | null };
+  verdict: Verdict;
+  coverage: { repositoriesTotal: number; repositoriesSearched: number; gaps: CoverageGap[] };
+  matches: ExposureResponse[];
+};

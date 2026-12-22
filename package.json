@@ -1,0 +1,14 @@
+{
+  "name": "backtrace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Find out whether a compromised npm package ever reached your code.",
+  "packageManager": "pnpm@11.7.0",
+  "engines": { "node": ">=20.19" },
+  "scripts": {
+    "dev": "pnpm --parallel --recursive dev",
+    "build": "pnpm --recursive build",
+    "check": "pnpm --parallel --recursive check",
+    "setup": "pnpm --filter @backtrace/api setup"
+  }
+}
