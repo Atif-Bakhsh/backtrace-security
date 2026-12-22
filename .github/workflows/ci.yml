@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: backtrace
+          POSTGRES_PASSWORD: backtrace
+        ports: ['5434:5432']
+        options: >-
+          --health-cmd "pg_isready -U backtrace"
+          --health-interval 2s
+          --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports: ['6381:6379']
+    env:
+      DATABASE_URL: postgres://backtrace:backtrace@127.0.0.1:5434/backtrace
+      REDIS_URL: redis://127.0.0.1:6381
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm build

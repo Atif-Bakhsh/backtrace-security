@@ -1,0 +1,83 @@
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import type { RepositoryEntity } from '../../repositories/entities/repository.entity';
+import { GitCommandError, type GitClient } from './git-client';
+
+export type RemoteHead = { sha: string; branch: string | null };
+
+/** Keeps a small local copy of each repository: commits and folders, plus lockfiles only. */
+export class GitWorkspace {
+  constructor(
+    private readonly git: GitClient,
+    private readonly dataDir: string,
+  ) {}
+
+  gitDirOf(repository: RepositoryEntity): string {
+    return repository.source === 'demo'
+      ? demoGitDir(this.dataDir, repository.name)
+      : join(this.dataDir, 'github', `${repository.id}.git`);
+  }
+
+  async readHead(repository: RepositoryEntity): Promise<RemoteHead> {
+    const location = repository.url ?? this.gitDirOf(repository);
+    const output = await this.git.run(['ls-remote', '--symref', '--', location, 'HEAD']);
+    const sha = /^([0-9a-f]{40,64})\tHEAD$/m.exec(output)?.[1];
+    if (!sha) throw new GitCommandError(`${repository.fullName} has no commits`);
+    return { sha, branch: /^ref: refs\/heads\/(\S+)\tHEAD$/m.exec(output)?.[1] ?? null };
+  }
+
+  async update(repository: RepositoryEntity, sha: string): Promise<void> {
+    if (!repository.url) return;
+    const gitDir = this.gitDirOf(repository);
+    if (!existsSync(gitDir)) await this.clone(repository.url, gitDir);
+    await this.fetch(gitDir, [sha]);
+  }
+
+  /** Asks for every blob in one request. Git would otherwise fetch them one by one. */
+  async fetch(gitDir: string, objectIds: string[]): Promise<void> {
+    await this.git.run(
+      [
+        '--git-dir',
+        gitDir,
+        '-c',
+        'fetch.negotiationAlgorithm=noop',
+        'fetch',
+        '--quiet',
+        '--no-tags',
+        '--no-write-fetch-head',
+        '--recurse-submodules=no',
+        '--filter=blob:none',
+        '--stdin',
+        'origin',
+      ],
+      objectIds.map((id) => `${id}\n`).join(''),
+    );
+  }
+
+  private async clone(url: string, gitDir: string): Promise<void> {
+    await mkdir(dirname(gitDir), { recursive: true });
+    // Clone beside the target and rename, so an interrupted clone is never mistaken for a good one.
+    const temporary = await mkdtemp(`${gitDir}-`);
+    try {
+      await this.git.run([
+        'clone',
+        '--quiet',
+        '--bare',
+        '--filter=blob:none',
+        '--single-branch',
+        '--no-tags',
+        '--',
+        url,
+        temporary,
+      ]);
+      await rename(temporary, gitDir);
+    } finally {
+      await rm(temporary, { recursive: true, force: true });
+    }
+  }
+}
+
+export function demoGitDir(dataDir: string, name: string): string {
+  return join(dataDir, 'demo', name, '.git');
+}
