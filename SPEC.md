@@ -12,6 +12,7 @@ When a package is hijacked, a scanner that looks at today's code cannot tell you
 | --- | --- | --- |
 | 1. Incident Search | Index npm lockfile history, search by package and version, timeline per repository | |
 | 2. Daily Scan | Check what is installed now against OSV once a day, link each finding to its timeline | |
+| 3. Overview | Check every repository against well-known npm attacks without being asked, list what each repository uses now, copy a report, English and Arabic | |
 | Not planned yet | | Private repositories, other ecosystems, yarn/pnpm lockfiles, fix pull requests, accounts and organizations |
 
 Repositories are either public GitHub repositories added by URL or generated sample repositories.
@@ -57,6 +58,9 @@ Base path `/api/v1`. JSON. Dates are ISO 8601 UTC. Errors: `{ statusCode, code, 
 | GET | `/repositories/:id` | `Repository` |
 | GET | `/repositories/:id/changes?page&limit` | `Page<DependencyChange>`, newest first |
 | GET | `/incidents/search?package&version` | `IncidentSearchResult`; `version` is optional and accepts any npm range |
+| GET | `/repositories/:id/packages?page&limit&search` | `Page<PresentPackage>`: what the current lockfiles hold, by name |
+| GET | `/incidents/known` | `{ items: KnownAttack[]; coverage }`, newest attack first |
+| GET | `/packages?prefix` | `{ items: string[] }`, at most 8 names seen in any lockfile |
 | GET | `/findings?page&limit&status&severity&repositoryId&orderBy&order` | `Page<Finding>` |
 | GET | `/findings/summary` | `FindingsSummary` |
 | POST | `/scans` | 202 `{ status: 'queued' }` |
@@ -114,6 +118,18 @@ type Exposure = {
   exposedForSeconds: number;         // until removal, or until now
 };
 
+type KnownAttack = {
+  id: string; occurredOn: string; advisoryId: string; advisoryUrl: string;
+  packages: { name: string; versions: string[] }[];
+  verdict: 'exposed' | 'previously_exposed' | 'no_match'; exposures: Exposure[];
+};
+
+type PresentPackage = {
+  id: string; lockfilePath: string; packageName: string; version: string;
+  isDirect: boolean | null; isDevOnly: boolean;
+  introduced: CommitRef; introducedOnOrBefore: boolean; openFindingCount: number;
+};
+
 type Severity = 'critical' | 'high' | 'moderate' | 'low' | 'unknown';
 
 type Finding = {
@@ -133,6 +149,14 @@ type FindingsSummary = {
 `orderBy` is `severity` (default), `firstDetectedAt` or `packageName`; `order` is `asc` or `desc` (default).
 
 Error codes: `VALIDATION_FAILED`, `INVALID_REPOSITORY_URL`, `INVALID_VERSION_RANGE`, `REPOSITORY_NOT_FOUND`, `REPOSITORY_NOT_ACCESSIBLE` (422), `REPOSITORY_LIMIT_REACHED`, `ROUTE_NOT_FOUND`, `RATE_LIMITED`, `SERVICE_UNAVAILABLE`, `INTERNAL_ERROR`.
+
+## Known attacks
+
+`known-attacks.ts` lists well-known attacks and the exact versions involved. Each version was checked against OSV before it was added. It is a short list of famous cases, not a feed: the daily scan covers everything else.
+
+## Languages
+
+English at `/`, Arabic at `/ar`, laid out right to left. The API returns codes and data; every sentence belongs to the front end. In Arabic, time on the timeline still runs left to right, like the dates and versions beside it.
 
 ## Sample data
 

@@ -1,10 +1,8 @@
 import type { RepositoryEntity } from '../repositories/entities/repository.entity';
-import type { CoverageGapReason, IncidentSearchResponse } from './dto/incident-search.response';
+import type { Coverage, CoverageGapReason } from './dto/incident-search.response';
 
 /** Says what a search could not see, so "no match" is never read as more than it is. */
-export function describeCoverage(
-  repositories: RepositoryEntity[],
-): IncidentSearchResponse['coverage'] {
+export function describeCoverage(repositories: RepositoryEntity[]): Coverage {
   const searched = repositories.filter(({ indexedAt }) => indexedAt);
   const checkedAt = searched.flatMap((repository) => repository.checkedAt ?? []);
   return {
