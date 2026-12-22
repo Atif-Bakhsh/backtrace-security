@@ -12,6 +12,13 @@ export type CoverageGapReason =
 
 export type CoverageGap = { repositoryId: string; fullName: string; reason: CoverageGapReason };
 
+export type Coverage = {
+  repositoriesTotal: number;
+  repositoriesSearched: number;
+  checkedAt: string | null;
+  gaps: CoverageGap[];
+};
+
 export type ExposureResponse = {
   id: string;
   repository: RepositorySummary;
@@ -32,11 +39,6 @@ export type ExposureResponse = {
 export type IncidentSearchResponse = {
   query: { packageName: string; versionRange: string | null };
   verdict: Verdict;
-  coverage: {
-    repositoriesTotal: number;
-    repositoriesSearched: number;
-    checkedAt: string | null;
-    gaps: CoverageGap[];
-  };
+  coverage: Coverage;
   matches: ExposureResponse[];
 };

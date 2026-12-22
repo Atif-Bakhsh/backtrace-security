@@ -14,6 +14,8 @@ import { Throttle } from '@nestjs/throttler';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { DependencyChangesService } from './dependency-changes.service';
 import { AddRepositoryDto } from './dto/add-repository.dto';
+import { FindPackagesQueryDto } from './dto/find-packages-query.dto';
+import { PresentPackagesService } from './present-packages.service';
 import { RepositoriesService } from './repositories.service';
 
 @ApiTags('Repositories')
@@ -22,6 +24,7 @@ export class RepositoriesController {
   constructor(
     private readonly repositories: RepositoriesService,
     private readonly dependencyChanges: DependencyChangesService,
+    private readonly presentPackages: PresentPackagesService,
   ) {}
 
   @Get()
@@ -48,5 +51,11 @@ export class RepositoriesController {
   @ApiOperation({ summary: 'List commits that added or removed package versions, newest first' })
   findChanges(@Param('id', ParseUUIDPipe) id: string, @Query() pagination: PaginationQueryDto) {
     return this.dependencyChanges.findAll(id, pagination);
+  }
+
+  @Get(':id/packages')
+  @ApiOperation({ summary: 'List the package versions in the current lockfiles, by name' })
+  findPackages(@Param('id', ParseUUIDPipe) id: string, @Query() query: FindPackagesQueryDto) {
+    return this.presentPackages.findAll(id, query);
   }
 }

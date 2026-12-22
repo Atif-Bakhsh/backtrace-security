@@ -4,10 +4,12 @@ import { PackageExposureEntity } from '../history/entities/package-exposure.enti
 import { RepositoryEntity } from '../repositories/entities/repository.entity';
 import { IncidentsController } from './incidents.controller';
 import { IncidentsService } from './incidents.service';
+import { KnownAttacksService } from './known-attacks.service';
+import { PackagesController } from './packages.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([PackageExposureEntity, RepositoryEntity])],
-  controllers: [IncidentsController],
-  providers: [IncidentsService],
+  controllers: [IncidentsController, PackagesController],
+  providers: [IncidentsService, KnownAttacksService],
 })
 export class IncidentsModule {}

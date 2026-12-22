@@ -169,6 +169,67 @@ describe('Indexing and incident search', () => {
     });
   });
 
+  it('checks known attacks without being told which packages to look for', async () => {
+    const repository = await test.createRepository('web');
+    repository.git
+      .lock({ chalk: '5.6.1', debug: '4.4.1', 'flatmap-stream': '0.1.1' })
+      .commit({ at: '2025-09-08T00:00:00Z', message: 'One' });
+    repository.git
+      .lock({ chalk: '5.6.2', debug: '4.4.1', 'flatmap-stream': '0.1.1' })
+      .commit({ at: '2025-09-09T00:00:00Z', message: 'Two' });
+    await indexing.index(await repository.load());
+
+    const { body } = await request(test.server).get('/api/v1/incidents/known').expect(200);
+    const attack = (id: string) => body.items.find((item: { id: string }) => item.id === id);
+    expect(attack('debug-chalk-2025')).toMatchObject({
+      verdict: 'previously_exposed',
+      exposures: [{ packageName: 'chalk', version: '5.6.1' }],
+    });
+    expect(attack('flatmap-stream-2018').verdict).toBe('exposed');
+    expect(attack('nx-2025')).toMatchObject({ verdict: 'no_match', exposures: [] });
+    expect(body.coverage.repositoriesSearched).toBe(1);
+  });
+
+  it('suggests names by prefix, treating wildcards as plain text', async () => {
+    const repository = await test.createRepository('web');
+    repository.git
+      .lock({ debug: '4.4.1', 'debug-extra': '1.0.0', lodash: '4.0.0', lodash_a: '1.0.0' })
+      .commit({ at: '2025-01-01T00:00:00Z', message: 'One' });
+    await indexing.index(await repository.load());
+
+    const suggest = async (prefix: string) =>
+      (await request(test.server).get('/api/v1/packages').query({ prefix }).expect(200)).body.items;
+    expect(await suggest('deb')).toEqual(['debug', 'debug-extra']);
+    expect(await suggest('lodash_')).toEqual(['lodash_a']);
+    expect(await suggest('%')).toEqual([]);
+  });
+
+  it('lists what a repository uses now, and since when', async () => {
+    const repository = await test.createRepository('web');
+    repository.git
+      .lock({ debug: '4.4.1', eslint: '9.0.0' })
+      .commit({ at: '2025-01-01T00:00:00Z', message: 'One' });
+    repository.git
+      .lock({ debug: '4.4.3', eslint: '9.0.0' })
+      .commit({ at: '2025-01-02T00:00:00Z', message: 'Two' });
+    await indexing.index(await repository.load());
+
+    const list = async (query: object) =>
+      (
+        await request(test.server)
+          .get(`/api/v1/repositories/${repository.id}/packages`)
+          .query(query)
+          .expect(200)
+      ).body;
+    expect(await list({ limit: 1 })).toMatchObject({
+      meta: { total: 2, totalPages: 2 },
+      items: [{ packageName: 'debug', version: '4.4.3', introduced: { subject: 'Two' } }],
+    });
+    expect((await list({ search: 'LINT' })).items).toMatchObject([
+      { packageName: 'eslint', isDirect: true, openFindingCount: 0 },
+    ]);
+  });
+
   it.each([
     [{}, 'VALIDATION_FAILED'],
     [{ package: 'not a package' }, 'VALIDATION_FAILED'],

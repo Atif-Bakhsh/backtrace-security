@@ -18,7 +18,7 @@ pnpm run setup   # build the API, create tables, add sample repositories
 pnpm dev
 ```
 
-Open [localhost:3000](http://localhost:3000) and search for `debug` `4.4.2`. The API reference is at [localhost:3001/api/docs](http://localhost:3001/api/docs).
+Open [localhost:3000/overview](http://localhost:3000/overview) to see which well-known attacks reached the sample repositories, or search for `debug` `4.4.2`. Arabic is at [localhost:3000/ar](http://localhost:3000/ar). The API reference is at [localhost:3001/api/docs](http://localhost:3001/api/docs).
 
 The four sample repositories have invented teams but use package versions from real incidents. Only their names and versions are written to lockfiles. Nothing is downloaded or installed. You can also add any public GitHub repository by its URL. No API key is needed.
 
@@ -43,6 +43,8 @@ flowchart LR
 ```
 
 **It stores stays, not snapshots.** A lockfile with 1,000 packages that changed 500 times would be half a million rows. Backtrace keeps one row for each continuous stay of a package version, with the commit that introduced it and the commit that removed it. A search is a lookup on one index. For `actions/checkout`, 59 lockfile versions come to 33,298 package rows, stored as 1,751 stays.
+
+**It checks famous attacks for you.** You do not need to know which package to look for: the overview compares every repository with a [list of well-known npm attacks](apps/api/src/modules/incidents/known-attacks.ts), each version confirmed in OSV.
 
 **It reads history with git, not the GitHub API.** A partial clone downloads commits and folders without file contents. One request then fetches only the lockfiles. That avoids API keys and the limit of 60 unauthenticated requests an hour.
 

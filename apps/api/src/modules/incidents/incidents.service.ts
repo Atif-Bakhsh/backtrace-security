@@ -3,17 +3,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { satisfies, validRange } from 'semver';
 import { In, Repository } from 'typeorm';
 import { AppError } from '../../common/errors/app-error';
-import { toCommitRef } from '../history/commit-ref';
 import { PackageExposureEntity } from '../history/entities/package-exposure.entity';
-import { toRepositorySummary } from '../repositories/dto/repository.response';
 import { RepositoryEntity } from '../repositories/entities/repository.entity';
 import { describeCoverage } from './coverage';
-import type {
-  ExposureResponse,
-  IncidentSearchResponse,
-  Verdict,
-} from './dto/incident-search.response';
+import type { IncidentSearchResponse } from './dto/incident-search.response';
 import type { SearchIncidentQueryDto } from './dto/search-incident-query.dto';
+import { toExposureResponses, verdictFor } from './exposure.mapper';
+
+const MAX_SUGGESTIONS = 8;
 
 @Injectable()
 export class IncidentsService {
@@ -34,12 +31,11 @@ export class IncidentsService {
       );
     }
 
-    const now = new Date();
     const [repositories, exposures] = await Promise.all([
       this.repositories.find({ order: { owner: 'ASC', name: 'ASC' } }),
       this.findExposures(query.package, versionRange),
     ]);
-    const matches = exposures.map((exposure) => toExposureResponse(exposure, now)).sort(byUrgency);
+    const matches = toExposureResponses(exposures);
 
     return {
       query: { packageName: query.package, versionRange },
@@ -47,6 +43,17 @@ export class IncidentsService {
       coverage: describeCoverage(repositories),
       matches,
     };
+  }
+
+  async suggestPackages(prefix: string): Promise<string[]> {
+    // `_` and `%` are wildcards to LIKE, and `_` is common in package names.
+    const pattern = `${prefix.replace(/[\\%_]/g, '\\$&')}%`;
+    const rows = await this.exposures.query<{ name: string }[]>(
+      `SELECT DISTINCT package_name AS name FROM package_exposures
+       WHERE package_name LIKE $1 ORDER BY name LIMIT $2`,
+      [pattern, MAX_SUGGESTIONS],
+    );
+    return rows.map(({ name }) => name);
   }
 
   /** Postgres does not understand npm ranges, so versions are narrowed down here first. */
@@ -74,42 +81,4 @@ export class IncidentsService {
 function matchesRange(version: string, range: string | null): boolean {
   // Attackers have used prerelease versions, so a range must not silently leave them out.
   return range === null || satisfies(version, range, { includePrerelease: true });
-}
-
-function toExposureResponse(exposure: PackageExposureEntity, now: Date): ExposureResponse {
-  const { lockfile, introducedCommit, removedCommit } = exposure;
-  const { repository } = lockfile;
-  const endedAt = removedCommit?.committedAt ?? now;
-  // Commit dates are set by the author's computer and can run backwards.
-  const elapsedMs = Math.max(0, endedAt.getTime() - introducedCommit.committedAt.getTime());
-
-  return {
-    id: exposure.id,
-    repository: toRepositorySummary(repository),
-    lockfilePath: lockfile.path,
-    packageName: exposure.packageName,
-    version: exposure.version,
-    isDirect: exposure.isDirect,
-    isDevOnly: exposure.isDevOnly,
-    dependencyPath: exposure.dependencyPath,
-    introduced: toCommitRef(repository, introducedCommit),
-    introducedOnOrBefore: exposure.introducedOnOrBefore,
-    removed: removedCommit && toCommitRef(repository, removedCommit),
-    removedOnOrBefore: exposure.removedOnOrBefore,
-    status: removedCommit ? 'removed' : 'present',
-    exposedForSeconds: Math.round(elapsedMs / 1000),
-  };
-}
-
-function byUrgency(a: ExposureResponse, b: ExposureResponse): number {
-  return (
-    Number(b.status === 'present') - Number(a.status === 'present') ||
-    b.introduced.committedAt.localeCompare(a.introduced.committedAt) ||
-    a.id.localeCompare(b.id)
-  );
-}
-
-function verdictFor(matches: ExposureResponse[]): Verdict {
-  if (matches.length === 0) return 'no_match';
-  return matches.some(({ status }) => status === 'present') ? 'exposed' : 'previously_exposed';
 }
