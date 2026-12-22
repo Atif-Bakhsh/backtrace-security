@@ -1,0 +1,16 @@
+.link {
+  text-decoration: underline;
+  text-decoration-color: var(--line-hover);
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  text-decoration-color: currentcolor;
+}
+
+.icon {
+  display: inline;
+  margin-left: 2px;
+  color: var(--text-faint);
+  vertical-align: -1px;
+}

@@ -1,0 +1,21 @@
+.name {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.name:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.source,
+.gap {
+  display: block;
+  max-width: 44ch;
+  color: var(--text-muted);
+}
+
+.gap {
+  margin-top: 6px;
+  color: var(--text);
+}

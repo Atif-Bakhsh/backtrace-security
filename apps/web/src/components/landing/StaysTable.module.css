@@ -1,0 +1,26 @@
+.table {
+  width: 100%;
+  margin-top: 24px;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+.caption {
+  margin-bottom: 12px;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.table th {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.table :is(th, td) {
+  padding: 9px 12px 9px 0;
+  border-top: 1px solid var(--line);
+}

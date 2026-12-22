@@ -1,0 +1,92 @@
+.detail {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 24px;
+  padding: 32px 0;
+  border-top: 1px solid var(--line);
+}
+
+.header {
+  overflow-wrap: anywhere;
+}
+
+.title {
+  margin-bottom: 4px;
+  font-size: var(--text-lg);
+  letter-spacing: -0.01em;
+}
+
+.title a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.status {
+  margin-top: 12px;
+  font-size: var(--text-sm);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px 48px;
+  font-size: var(--text-sm);
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.fact + .fact {
+  margin-top: 14px;
+}
+
+.fact dt {
+  color: var(--text-muted);
+}
+
+.fact dd {
+  overflow-wrap: anywhere;
+}
+
+.commit {
+  display: block;
+  color: var(--text-muted);
+}
+
+.steps h4 {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.steps ol {
+  margin-top: 10px;
+  padding-left: 20px;
+  list-style: decimal;
+}
+
+.steps li + li {
+  margin-top: 8px;
+}
+
+.steps li::marker {
+  color: var(--text-faint);
+}
+
+@media (width < 1000px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 760px) {
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fact {
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+}

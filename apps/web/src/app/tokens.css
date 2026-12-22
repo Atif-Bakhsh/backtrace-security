@@ -1,0 +1,32 @@
+:root {
+  --background: #0b0b0a;
+  --surface: #111110;
+  --surface-raised: #1b1a19;
+  --line: #242321;
+  --line-strong: #393733;
+  --line-hover: #57544e;
+
+  --text: #f1efea;
+  --text-muted: #a5a29b;
+  --text-faint: #87847d;
+
+  /* Amber marks focus and the playhead. Red means present, green means no match or resolved. */
+  --amber: #e9a23b;
+  --red: #f07167;
+  --red-dim: #3a1f1c;
+  --green: #74c69d;
+  --bar-neutral: #77736b;
+
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: clamp(1.625rem, 1.2rem + 1.8vw, 2.25rem);
+  --text-3xl: clamp(2.375rem, 1.4rem + 4.2vw, 4rem);
+
+  --radius: 7px;
+  --radius-lg: 12px;
+}

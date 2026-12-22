@@ -1,0 +1,343 @@
+.timeline {
+  --label-width: 200px;
+  --state-width: 160px;
+  --axis-height: 34px;
+  --slider-thumb: 28px;
+
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Room for the longest usual sentence, so the chart does not move while it is being dragged. */
+.readout {
+  --lines: 1;
+
+  min-height: calc((var(--lines) + 1) * 1.55em);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.readout[data-many] {
+  --lines: 2;
+}
+
+.moment {
+  display: block;
+  color: var(--amber);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.controls {
+  display: flex;
+  gap: 6px;
+}
+
+.controls > button {
+  width: 36px;
+  padding: 0;
+}
+
+.chart {
+  position: relative;
+  isolation: isolate;
+  padding: 12px 24px var(--axis-height);
+}
+
+/* Paint order: grid lines, bars, slider, playhead. */
+.rows {
+  position: relative;
+  z-index: 1;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--label-width) minmax(0, 1fr) var(--state-width);
+  align-items: center;
+  min-height: 64px;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-right: 20px;
+}
+
+.version {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.place {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track {
+  position: relative;
+  height: 20px;
+}
+
+.bar {
+  --bar-line: var(--line-strong);
+  --bar-fill: var(--bar-neutral);
+
+  position: absolute;
+  inset-block: 0;
+  overflow: hidden;
+  border: 1px solid var(--bar-line);
+  border-radius: 4px;
+  background: var(--surface-raised);
+}
+
+.elapsed {
+  height: 100%;
+  background: var(--bar-fill);
+}
+
+.row[data-state='present'] .bar {
+  --bar-line: var(--red);
+  --bar-fill: var(--red);
+
+  background: var(--red-dim);
+}
+
+.row[data-state='removed'] .bar {
+  --bar-line: var(--bar-neutral);
+}
+
+.bar[data-open-start] {
+  border-left-style: dashed;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.bar[data-early-end] {
+  border-right-style: dashed;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.bar[data-open-end] {
+  border-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  padding-left: 20px;
+  font-size: var(--text-sm);
+}
+
+.stateName {
+  color: var(--text-muted);
+}
+
+.row[data-state='present'] .stateName {
+  color: var(--red);
+}
+
+.duration {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.plot {
+  position: absolute;
+  inset: 0 calc(var(--state-width) + 24px) 0 calc(var(--label-width) + 24px);
+}
+
+.tick {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 0;
+  padding-bottom: 9px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.tick::before {
+  position: absolute;
+  inset: 0 auto var(--axis-height) 0;
+  width: 1px;
+  background: var(--line);
+  content: '';
+}
+
+/* The thumb is invisible and the playhead is drawn beside it. Extending the input by half a thumb
+   on each side lines the thumb's center up with the plot's edges. */
+.slider {
+  position: absolute;
+  z-index: 2;
+  inset-block: 0;
+  left: calc(var(--slider-thumb) / -2);
+  width: calc(100% + var(--slider-thumb));
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: ew-resize;
+  outline: none;
+  touch-action: pan-y;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 100%;
+}
+
+.slider::-webkit-slider-thumb {
+  width: var(--slider-thumb);
+  height: 100%;
+  appearance: none;
+  background: none;
+}
+
+.slider::-moz-range-thumb {
+  width: var(--slider-thumb);
+  height: 100%;
+  border: 0;
+  background: none;
+}
+
+.playhead {
+  position: absolute;
+  z-index: 3;
+  inset: 0 auto calc(var(--axis-height) - 6px) -1px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--amber);
+  pointer-events: none;
+}
+
+.playhead::before {
+  position: absolute;
+  top: -7px;
+  left: -5px;
+  width: 12px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--amber);
+  box-shadow: 0 0 0 3px var(--surface);
+  content: '';
+}
+
+.slider:focus-visible + .playhead::before {
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 5px var(--amber);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (width < 760px) {
+  .header,
+  .footer {
+    padding-inline: 16px;
+  }
+
+  .header {
+    position: relative;
+  }
+
+  .controls {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+  }
+
+  .moment {
+    margin-bottom: 14px;
+  }
+
+  .readout {
+    --lines: 4;
+  }
+
+  .readout[data-many] {
+    --lines: 6;
+  }
+
+  .chart {
+    padding-inline: 16px;
+  }
+
+  .plot {
+    inset-inline: 16px;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding-block: 12px;
+  }
+
+  .label {
+    padding-right: 0;
+  }
+
+  .track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .state {
+    padding-left: 0;
+    text-align: right;
+  }
+
+  /* Labels sit above their track here, so the lines pass behind the text. */
+  .rows {
+    z-index: auto;
+  }
+
+  .label,
+  .state {
+    position: relative;
+    z-index: 4;
+    background: var(--surface);
+    pointer-events: none;
+  }
+
+  .track {
+    z-index: 1;
+  }
+
+  .tick:not([data-narrow]) {
+    font-size: 0;
+  }
+}

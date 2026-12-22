@@ -1,0 +1,54 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin: 32px 0 28px;
+  font-size: var(--text-sm);
+}
+
+.statuses {
+  display: flex;
+  gap: 4px;
+  margin-left: -12px;
+}
+
+.status {
+  display: block;
+  padding: 7px 12px;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+}
+
+.status:hover {
+  color: var(--text);
+}
+
+.status[aria-current] {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.selects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+}
+
+.select {
+  height: 36px;
+  max-width: 200px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}

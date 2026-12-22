@@ -1,0 +1,35 @@
+.coverage {
+  margin-top: 14px;
+  color: var(--text-muted);
+}
+
+.gaps {
+  margin-top: 14px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line-strong);
+  font-size: var(--text-sm);
+}
+
+.gap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  padding: 4px 0;
+}
+
+.checked {
+  margin-top: 8px;
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.repository {
+  color: var(--text);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.repository:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

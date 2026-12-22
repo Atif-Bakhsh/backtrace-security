@@ -1,0 +1,41 @@
+.header {
+  border-bottom: 1px solid var(--line);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+}
+
+.home {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.links {
+  display: flex;
+  gap: 28px;
+}
+
+.link {
+  padding: 8px 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  transition: color 120ms;
+}
+
+.link:hover,
+.link[aria-current] {
+  color: var(--text);
+}
+
+@media (width < 480px) {
+  .links {
+    gap: 16px;
+  }
+}

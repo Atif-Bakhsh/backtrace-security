@@ -1,0 +1,44 @@
+.verdict {
+  max-width: 30em;
+  font-size: var(--text-2xl);
+  overflow-wrap: anywhere;
+}
+
+.verdict[data-verdict='exposed'] .answer {
+  color: var(--red);
+}
+
+.verdict[data-verdict='no_match'] .answer {
+  color: var(--green);
+}
+
+.caveat {
+  max-width: 62ch;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+}
+
+.timeline {
+  margin-top: 40px;
+}
+
+.details {
+  margin-top: 64px;
+}
+
+.heading {
+  margin-bottom: 8px;
+  font-size: var(--text-xl);
+}
+
+.list {
+  margin-top: 28px;
+}
+
+.more {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
