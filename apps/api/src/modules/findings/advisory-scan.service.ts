@@ -87,7 +87,9 @@ export class AdvisoryScanService {
     const downloaded = await this.osv.getAdvisories(
       [...modifiedById.keys()].filter((id) => !known.has(id)),
     );
-    const active = downloaded.filter(({ withdrawn }) => !withdrawn).map(toAdvisoryRecord);
+    const active = downloaded
+      .filter(({ withdrawn }) => !withdrawn)
+      .map((advisory) => toAdvisoryRecord(advisory, modifiedById.get(advisory.id) ?? ''));
     return new Map([...current, ...active].map((advisory) => [advisory.id, advisory]));
   }
 

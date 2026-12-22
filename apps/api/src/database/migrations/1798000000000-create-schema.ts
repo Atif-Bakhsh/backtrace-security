@@ -21,7 +21,9 @@ export class CreateSchema1798000000000 implements MigrationInterface {
         snapshot_count int NOT NULL DEFAULT 0,
         skipped_snapshot_count int NOT NULL DEFAULT 0,
         history_truncated boolean NOT NULL DEFAULT false,
+        latest_snapshot_unreadable boolean NOT NULL DEFAULT false,
         indexed_at timestamptz,
+        checked_at timestamptz,
         last_scanned_at timestamptz,
         created_at timestamptz NOT NULL DEFAULT now()
       );
@@ -58,7 +60,8 @@ export class CreateSchema1798000000000 implements MigrationInterface {
         dependency_path text[],
         introduced_commit_id uuid NOT NULL REFERENCES commits ON DELETE CASCADE,
         introduced_on_or_before boolean NOT NULL,
-        removed_commit_id uuid REFERENCES commits ON DELETE CASCADE
+        removed_commit_id uuid REFERENCES commits ON DELETE CASCADE,
+        removed_on_or_before boolean NOT NULL
       );
       -- Incident search.
       CREATE INDEX package_exposures_package_idx ON package_exposures (package_name, version);

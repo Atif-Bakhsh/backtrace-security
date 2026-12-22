@@ -31,11 +31,23 @@ export class GitWorkspace {
     if (!repository.url) return;
     const gitDir = this.gitDirOf(repository);
     if (!existsSync(gitDir)) await this.clone(repository.url, gitDir);
-    await this.fetch(gitDir, [sha]);
+    await this.git.run([
+      '--git-dir',
+      gitDir,
+      'fetch',
+      '--quiet',
+      '--no-tags',
+      '--filter=blob:none',
+      'origin',
+      `+${sha}:refs/backtrace/head`,
+    ]);
   }
 
-  /** Asks for every blob in one request. Git would otherwise fetch them one by one. */
-  async fetch(gitDir: string, objectIds: string[]): Promise<void> {
+  /** Asks for all missing blobs in one request. Git would otherwise fetch them one by one. */
+  async fetchBlobs(gitDir: string, blobIds: string[]): Promise<void> {
+    const local = await this.listObjects(gitDir);
+    const missing = blobIds.filter((id) => !local.has(id));
+    if (missing.length === 0) return;
     await this.git.run(
       [
         '--git-dir',
@@ -51,8 +63,21 @@ export class GitWorkspace {
         '--stdin',
         'origin',
       ],
-      objectIds.map((id) => `${id}\n`).join(''),
+      missing.map((id) => `${id}\n`).join(''),
     );
+  }
+
+  private async listObjects(gitDir: string): Promise<Set<string>> {
+    // Asking about one missing object makes git download it. Listing everything does not.
+    const output = await this.git.run([
+      '--git-dir',
+      gitDir,
+      'cat-file',
+      '--batch-all-objects',
+      '--unordered',
+      '--batch-check=%(objectname)',
+    ]);
+    return new Set(output.split('\n'));
   }
 
   private async clone(url: string, gitDir: string): Promise<void> {

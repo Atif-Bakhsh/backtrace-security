@@ -59,6 +59,23 @@ describe('parseLockfile', () => {
       expect(lockfile.originOf('a@1.0.0').isDirect).toBe(true);
     });
 
+    it('leaves out packages that did not come from the registry, or have impossible names', () => {
+      const { packages } = v3({
+        '': {},
+        'node_modules/debug': {
+          version: '4.4.2',
+          resolved: 'git+ssh://git@github.com/x/debug.git#a',
+        },
+        'node_modules/local': { version: '1.0.0', resolved: 'file:../local' },
+        'node_modules/bad\0name': { version: '1.0.0' },
+        'node_modules/ok': {
+          version: '1.0.0',
+          resolved: 'https://registry.npmjs.org/ok/-/ok-1.0.0.tgz',
+        },
+      });
+      expect([...packages.keys()]).toEqual(['ok@1.0.0']);
+    });
+
     it('survives dependency cycles', () => {
       const lockfile = v3({
         '': { dependencies: { a: '1' } },
@@ -105,7 +122,14 @@ describe('parseLockfile', () => {
     expect(parseLockfile('{"name":"empty","lockfileVersion":1}').packages.size).toBe(0);
   });
 
-  it.each(['', '<<<<<<< HEAD', '[]', '{}', 'null'])('rejects %j', (content) => {
+  it.each([
+    '',
+    '<<<<<<< HEAD',
+    '[]',
+    '{}',
+    'null',
+    '{"name":"future","lockfileVersion":9,"pkgs":{}}',
+  ])('rejects %j', (content) => {
     expect(() => parseLockfile(content)).toThrow(UnreadableLockfileError);
   });
 });

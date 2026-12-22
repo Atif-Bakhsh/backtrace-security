@@ -2,7 +2,7 @@ import { fixedVersionFor, toAdvisoryRecord, withoutDuplicates } from './advisory
 import type { OsvAdvisory, OsvEvent } from './osv.types';
 
 const advisory = (overrides: Partial<OsvAdvisory>) =>
-  toAdvisoryRecord({ id: 'GHSA-1', modified: '2025-01-01T00:00:00Z', ...overrides });
+  toAdvisoryRecord({ id: 'GHSA-1', ...overrides }, '2025-01-01T00:00:00Z');
 
 describe('toAdvisoryRecord', () => {
   it('uses the severity GitHub assigned', () => {

@@ -29,7 +29,8 @@ export function isObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Git, file and tarball dependencies have no registry version to match against. */
-export function isRegistryVersion(version: unknown): version is string {
-  return typeof version === 'string' && valid(version) !== null;
+export const PACKAGE_NAME = /^(?=.{1,214}$)(?:@[\w.~-]+\/)?[\w.~-]+$/;
+
+export function isRegistryPackage(name: string, version: unknown): version is string {
+  return PACKAGE_NAME.test(name) && typeof version === 'string' && valid(version) !== null;
 }

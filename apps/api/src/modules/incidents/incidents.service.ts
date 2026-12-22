@@ -95,6 +95,7 @@ function toExposureResponse(exposure: PackageExposureEntity, now: Date): Exposur
     introduced: toCommitRef(repository, introducedCommit),
     introducedOnOrBefore: exposure.introducedOnOrBefore,
     removed: removedCommit && toCommitRef(repository, removedCommit),
+    removedOnOrBefore: exposure.removedOnOrBefore,
     status: removedCommit ? 'removed' : 'present',
     exposedForSeconds: Math.round(elapsedMs / 1000),
   };

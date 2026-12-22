@@ -34,7 +34,12 @@ describe('Indexing and incident search', () => {
     const { body } = await search({ package: 'debug', version: '4.4.2' }).expect(200);
 
     expect(body.verdict).toBe('previously_exposed');
-    expect(body.coverage).toEqual({ repositoriesTotal: 1, repositoriesSearched: 1, gaps: [] });
+    expect(body.coverage).toEqual({
+      repositoriesTotal: 1,
+      repositoriesSearched: 1,
+      checkedAt: expect.any(String),
+      gaps: [],
+    });
     expect(body.matches).toHaveLength(1);
     expect(body.matches[0]).toMatchObject({
       status: 'removed',
@@ -93,6 +98,7 @@ describe('Indexing and incident search', () => {
 
     await expect(indexing.index(await repository.load())).rejects.toThrow();
 
+    expect((await repository.load()).failureCode).toBe('REPOSITORY_NOT_ACCESSIBLE');
     const { body } = await search({ package: 'a' });
     expect(body.matches).toHaveLength(1);
     expect(body.coverage.gaps).toEqual([
@@ -111,6 +117,30 @@ describe('Indexing and incident search', () => {
         gaps: [{ reason: 'not_indexed' }],
       },
     });
+  });
+
+  it('says when a project no longer has an npm lockfile', async () => {
+    const repository = await test.createRepository('moved');
+    repository.git.lock({ a: '1.0.0' }).commit({ at: '2025-01-01T00:00:00Z', message: 'One' });
+    repository.git
+      .remove('package-lock.json')
+      .write('pnpm-lock.yaml', 'packages: {}')
+      .commit({ at: '2025-01-02T00:00:00Z', message: 'Move to pnpm' });
+    await indexing.index(await repository.load());
+
+    const { body } = await search({ package: 'a', version: '2.0.0' });
+    expect(body.verdict).toBe('no_match');
+    expect(body.coverage.gaps).toMatchObject([{ reason: 'no_lockfile' }]);
+  });
+
+  it('survives two runs for the same repository at once', async () => {
+    const repository = await test.createRepository('web');
+    repository.git.lock({ a: '1.0.0' }).commit({ at: '2025-01-01T00:00:00Z', message: 'One' });
+    const stale = await repository.load();
+    await Promise.all([indexing.index(stale), indexing.index(stale)]);
+
+    expect((await repository.load()).status).toBe('ready');
+    expect((await search({ package: 'a' })).body.matches).toHaveLength(1);
   });
 
   it('lists the package changes in each commit, newest first', async () => {

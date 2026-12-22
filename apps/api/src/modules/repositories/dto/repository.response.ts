@@ -18,6 +18,7 @@ export type RepositoryResponse = Pick<
 > & {
   openFindingCount: number;
   indexedAt: string | null;
+  checkedAt: string | null;
   lastScannedAt: string | null;
   createdAt: string;
 };
@@ -44,6 +45,7 @@ export function toRepositoryResponse(
     historyTruncated: repository.historyTruncated,
     openFindingCount,
     indexedAt: repository.indexedAt?.toISOString() ?? null,
+    checkedAt: repository.checkedAt?.toISOString() ?? null,
     lastScannedAt: repository.lastScannedAt?.toISOString() ?? null,
     createdAt: repository.createdAt.toISOString(),
   };

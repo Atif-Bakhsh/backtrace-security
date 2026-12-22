@@ -28,10 +28,6 @@ export class RefreshQueue {
     );
   }
 
-  async isBusy(): Promise<boolean> {
-    return (await this.queue.getJobCountByTypes('active', 'waiting')) > 0;
-  }
-
   async scheduleDailyScan(): Promise<void> {
     await this.queue.upsertJobScheduler(
       DAILY_SCAN_JOB,

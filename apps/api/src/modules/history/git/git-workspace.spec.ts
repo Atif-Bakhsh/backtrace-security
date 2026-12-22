@@ -28,7 +28,7 @@ describe('GitWorkspace', () => {
     await workspace.update(repository, head.sha);
     const gitDir = workspace.gitDirOf(repository);
     const reader = new HistoryReader(git, { maxCommits: 100, maxLockfileBytes: 1_000_000 });
-    const history = await reader.read(gitDir, head.sha, (ids) => workspace.fetch(gitDir, ids));
+    const history = await reader.read(gitDir, head.sha, (ids) => workspace.fetchBlobs(gitDir, ids));
     return { head, history };
   }
 
@@ -46,6 +46,26 @@ describe('GitWorkspace', () => {
     expect(second.history.exposures.map(({ version }) => version)).toEqual(['1.0.0', '2.0.0']);
   });
 
+  it('does not download anything twice', async () => {
+    const countPacked = async () => {
+      const stats = await git.run([
+        '--git-dir',
+        workspace.gitDirOf(repository),
+        'count-objects',
+        '-v',
+      ]);
+      return Number(/in-pack: (\d+)/.exec(stats)?.[1]) + Number(/^count: (\d+)/m.exec(stats)?.[1]);
+    };
+    const before = await countPacked();
+    await readRemote();
+    expect(await countPacked()).toBe(before);
+
+    remote.lock({ a: '3.0.0' }).commit({ at: '2025-01-03T00:00:00Z', message: 'Third' });
+    await readRemote();
+    // One commit, one folder, one lockfile.
+    expect(await countPacked()).toBe(before + 3);
+  });
+
   it('downloads lockfiles only', async () => {
     const objects = await git.run([
       '--git-dir',
@@ -54,7 +74,7 @@ describe('GitWorkspace', () => {
       '--batch-all-objects',
       '--batch-check=%(objecttype)',
     ]);
-    expect(objects.split('\n').filter((type) => type === 'blob')).toHaveLength(2);
+    expect(objects.split('\n').filter((type) => type === 'blob')).toHaveLength(3);
   });
 
   it('reports a repository it cannot read', async () => {

@@ -28,10 +28,4 @@ export class RefreshService {
     const repositories = await this.repositories.find({ select: { id: true } });
     await this.queue.add(repositories.map(({ id }) => id));
   }
-
-  async requestScan(): Promise<'queued' | 'already_running'> {
-    if (await this.queue.isBusy()) return 'already_running';
-    await this.refreshAll();
-    return 'queued';
-  }
 }

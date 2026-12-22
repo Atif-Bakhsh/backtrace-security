@@ -1,5 +1,4 @@
 import { execFile, spawn } from 'node:child_process';
-import { once } from 'node:events';
 import { Readable } from 'node:stream';
 
 export class GitTimeoutError extends Error {}
@@ -47,27 +46,29 @@ export class GitClient {
 
     const child = spawn('git', ['--git-dir', gitDir, 'cat-file', '--batch'], {
       env: GIT_ENVIRONMENT,
-      timeout: this.timeoutMs,
       stdio: ['pipe', 'pipe', 'ignore'],
     });
-    const closed = once(child, 'close') as Promise<[number | null, NodeJS.Signals | null]>;
-    closed.catch(() => undefined);
     child.stdin.on('error', () => undefined);
     Readable.from(blobIds.map((id) => `${id}\n`)).pipe(child.stdin);
+
+    // Restarted for each blob, so time spent processing earlier ones does not count.
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill();
+    }, this.timeoutMs);
 
     try {
       const reader = new BatchReader(child.stdout);
       for (const blobId of blobIds) {
-        const header = await reader.readLine();
-        const size = /^[0-9a-f]+ blob (\d+)$/.exec(header ?? '')?.[1];
-        if (size === undefined) {
-          const [, signal] = header === null ? await closed : [null, null];
-          if (signal) throw new GitTimeoutError(`git cat-file exceeded ${this.timeoutMs} ms`);
-          throw new GitCommandError(`Could not read blob ${blobId}`);
-        }
-        yield await reader.readContent(Number(size));
+        timer.refresh();
+        const content = await reader.readBlob();
+        if (timedOut) throw new GitTimeoutError(`git cat-file exceeded ${this.timeoutMs} ms`);
+        if (content === null) throw new GitCommandError(`Could not read blob ${blobId}`);
+        yield content;
       }
     } finally {
+      clearTimeout(timer);
       child.kill();
     }
   }
@@ -82,7 +83,14 @@ class BatchReader {
     this.chunks = stream[Symbol.asyncIterator]() as AsyncIterator<Buffer>;
   }
 
-  async readLine(): Promise<string | null> {
+  /** Returns null when the blob is missing or the stream ends early. */
+  async readBlob(): Promise<string | null> {
+    const header = await this.readLine();
+    const size = /^[0-9a-f]+ blob (\d+)$/.exec(header ?? '')?.[1];
+    return size === undefined ? null : this.readContent(Number(size));
+  }
+
+  private async readLine(): Promise<string | null> {
     let end = this.buffered.indexOf('\n');
     while (end === -1) {
       const chunk = await this.chunks.next();
@@ -95,13 +103,13 @@ class BatchReader {
     return line;
   }
 
-  async readContent(size: number): Promise<string> {
+  private async readContent(size: number): Promise<string | null> {
     const parts = [this.buffered];
     let available = this.buffered.length;
     // The record ends with a newline that is not part of the content.
     while (available < size + 1) {
       const chunk = await this.chunks.next();
-      if (chunk.done) throw new GitCommandError('git cat-file ended in the middle of a blob');
+      if (chunk.done) return null;
       parts.push(chunk.value);
       available += chunk.value.length;
     }

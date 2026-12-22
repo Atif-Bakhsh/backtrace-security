@@ -26,7 +26,7 @@ export async function createTestApp() {
   const databaseUrl = await recreateDatabase(base.databaseUrl);
   const dataDir = mkdtempSync(join(tmpdir(), 'backtrace-app-'));
   const osv = { findMatches: jest.fn(), getAdvisories: jest.fn() };
-  const queue = { add: jest.fn(), isBusy: jest.fn().mockResolvedValue(false) };
+  const queue = { add: jest.fn() };
 
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideModule(WorkerModule)

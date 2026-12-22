@@ -54,8 +54,9 @@ describe('HistoryReader', () => {
       .commit(at(1));
     const removal = repository.remove('apps/web/package-lock.json').commit(at(2));
 
-    const { exposures, lockfilePaths } = await read();
+    const { exposures, lockfilePaths, presentLockfileCount } = await read();
 
+    expect(presentLockfileCount).toBe(1);
     expect(lockfilePaths.sort()).toEqual(['apps/web/package-lock.json', 'package-lock.json']);
     expect(exposures.find((e) => e.lockfilePath === 'package-lock.json')?.removedBy).toBeNull();
     expect(exposures.find((e) => e.lockfilePath !== 'package-lock.json')?.removedBy).toBe(removal);
@@ -79,32 +80,79 @@ describe('HistoryReader', () => {
     ]);
   });
 
-  it('marks first dates as approximate when older history was cut off', async () => {
-    repository.lock({ a: '1.0.0' }).commit(at(1));
-    repository.lock({ a: '1.0.0', b: '1.0.0' }).commit(at(2));
-    repository.lock({ a: '1.0.0', b: '1.0.0', c: '1.0.0' }).commit(at(3));
+  it('describes every lockfile at the point where older history was cut off', async () => {
+    repository.lock({ quiet: '1.0.0' }, 'old/package-lock.json').commit(at(1));
+    repository.lock({ a: '1.0.0' }).commit(at(2));
+    const oldest = repository.lock({ a: '1.0.0', b: '1.0.0' }).commit(at(3));
+    repository.lock({ a: '1.0.0', b: '1.0.0', c: '1.0.0' }).commit(at(4));
 
-    const { exposures, isTruncated } = await read({ maxCommits: 2 });
+    const { exposures, isTruncated } = await read({ maxCommits: 1 });
 
     expect(isTruncated).toBe(true);
-    expect(exposures.map((e) => [e.packageName, e.introducedOnOrBefore])).toEqual([
-      ['a', true],
-      ['b', true],
-      ['c', false],
+    const found = exposures.map((e) => [e.packageName, e.introducedOnOrBefore, e.introducedBy]);
+    expect(found.slice(0, 3)).toEqual([
+      ['quiet', true, oldest],
+      ['a', true, oldest],
+      ['b', true, oldest],
     ]);
+    expect(found[3]?.slice(0, 2)).toEqual(['c', false]);
+  });
+
+  it('does not claim an exact removal date after an unreadable lockfile', async () => {
+    repository.lock({ a: '1.0.0', b: '1.0.0' }).commit(at(1));
+    repository.write('package-lock.json', 'broken').commit(at(2));
+    expect((await read()).latestSnapshotUnreadable).toBe(true);
+
+    repository.lock({ b: '1.0.0' }).commit(at(3));
+    const { exposures, latestSnapshotUnreadable } = await read();
+    expect(latestSnapshotUnreadable).toBe(false);
+    expect(exposures.map((e) => [e.packageName, e.removedOnOrBefore])).toEqual([
+      ['a', true],
+      ['b', false],
+    ]);
+  });
+
+  it('notices when a development dependency reaches production', async () => {
+    const lock = (dev: boolean) =>
+      JSON.stringify({
+        lockfileVersion: 3,
+        packages: { '': {}, 'node_modules/a': { version: '1.0.0', ...(dev && { dev }) } },
+      });
+    repository.write('package-lock.json', lock(true)).commit(at(1));
+    expect((await read()).exposures[0]?.isDevOnly).toBe(true);
+    repository.write('package-lock.json', lock(false)).commit(at(2));
+    expect((await read()).exposures[0]?.isDevOnly).toBe(false);
+  });
+
+  it('cannot be misled by control characters in a commit message', async () => {
+    const sha = repository.lock({ a: '1.0.0' }).commit({
+      at: '2025-09-01T00:00:00Z',
+      message: 'x\x1edeadbeef\x1f2001-01-01\x1fFake\x1fy (#5)',
+    });
+    const { commits } = await read();
+    expect(commits).toHaveLength(1);
+    expect(commits[0]).toMatchObject({ sha, authorName: 'Test Author' });
+  });
+
+  it('reads lockfiles larger than one pipe buffer', async () => {
+    const many = (version: string) =>
+      Object.fromEntries(Array.from({ length: 4_000 }, (_, i) => [`package-${i}`, version]));
+    repository.lock(many('1.0.0')).commit(at(1));
+    repository.lock(many('2.0.0')).commit(at(2));
+    expect((await read()).exposures).toHaveLength(8_000);
   });
 
   it('skips lockfiles over the size limit without losing its place in the stream', async () => {
     repository.lock({ a: '1.0.0' }).commit(at(1));
     repository.write('package-lock.json', ' '.repeat(5_000)).commit(at(2));
-    repository.lock({ é: '1.0.0', a: '2.0.0' }).commit(at(3));
+    repository.lock({ b: '1.0.0', a: '2.0.0' }).commit({ ...at(3), author: 'Zoë' });
 
     const { exposures, skippedSnapshotCount } = await read({ maxLockfileBytes: 1_000 });
 
     expect(skippedSnapshotCount).toBe(1);
     expect(exposures.map((e) => `${e.packageName}@${e.version}`)).toEqual([
       'a@1.0.0',
-      'é@1.0.0',
+      'b@1.0.0',
       'a@2.0.0',
     ]);
   });

@@ -1,6 +1,6 @@
 import {
   isObject,
-  isRegistryVersion,
+  isRegistryPackage,
   packageKey,
   type JsonObject,
   type LockedPackage,
@@ -28,7 +28,7 @@ export class PackagesTree {
   *installedPackages(): Generator<LockedPackage> {
     for (const { location, name, entry } of this.nodes.values()) {
       if (isProjectOwned(location) || entry.link === true) continue;
-      if (!isRegistryVersion(entry.version)) continue;
+      if (!isFromRegistry(entry) || !isRegistryPackage(name, entry.version)) continue;
       yield {
         name,
         version: entry.version,
@@ -64,7 +64,7 @@ export class PackagesTree {
 
         const next = { node, parent: visit, depth: visit.depth + 1 };
         queue.push(next);
-        if (!isRegistryVersion(node.entry.version)) continue;
+        if (!isRegistryPackage(node.name, node.entry.version)) continue;
 
         const key = packageKey(node.name, node.entry.version);
         if (!origins.has(key)) {
@@ -92,6 +92,11 @@ function nameOf(location: string, entry: JsonObject): string {
   if (typeof entry.name === 'string') return entry.name;
   const index = location.lastIndexOf(NODE_MODULES);
   return index === -1 ? location : location.slice(index + NODE_MODULES.length);
+}
+
+/** A git or local dependency can carry the version number of a release it is not. */
+function isFromRegistry({ resolved }: JsonObject): boolean {
+  return typeof resolved !== 'string' || !/^(?:git|file:)/.test(resolved);
 }
 
 /** The root project and its workspaces live outside node_modules. */

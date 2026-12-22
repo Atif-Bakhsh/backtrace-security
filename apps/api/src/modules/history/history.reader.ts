@@ -1,4 +1,9 @@
-import { COMMIT_LOG_FORMAT, parseCommitLog, type LockfileCommit } from './git/commit-log.parser';
+import {
+  COMMIT_LOG_FORMAT,
+  parseCommitLog,
+  type LockfileChange,
+  type LockfileCommit,
+} from './git/commit-log.parser';
 import type { GitClient } from './git/git-client';
 import { ExposureTracker, type TrackedExposure } from './exposure/exposure-tracker';
 import { parseLockfile, UnreadableLockfileError } from './lockfile/lockfile.parser';
@@ -11,14 +16,18 @@ export type BlobFetcher = (blobIds: string[]) => Promise<void>;
 export type LockfileHistory = {
   /** Oldest first. */
   commits: LockfileCommit[];
+  /** Every lockfile seen, including ones that were deleted later. */
   lockfilePaths: string[];
+  presentLockfileCount: number;
   exposures: TrackedExposure[];
   snapshotCount: number;
   skippedSnapshotCount: number;
   isTruncated: boolean;
+  latestSnapshotUnreadable: boolean;
 };
 
 const LOCKFILES = [':(glob)**/package-lock.json', ':(exclude,glob)**/node_modules/**'];
+const LOCKFILE_PATH = /^(?!(?:.*\/)?node_modules\/)(?:.*\/)?package-lock\.json$/;
 
 export class HistoryReader {
   constructor(
@@ -43,20 +52,25 @@ export class HistoryReader {
       changes.flatMap(({ blobId }) => (blobId && readable.has(blobId) ? [blobId] : [])),
     );
 
-    for (const { sha, path, blobId, existedBefore } of changes) {
-      if (!blobId) {
-        tracker.recordDeletion(path, sha);
-        continue;
+    try {
+      for (const { sha, path, blobId, existedBefore } of changes) {
+        if (!blobId) {
+          tracker.recordDeletion(path, sha);
+          continue;
+        }
+        snapshotCount++;
+        const content = readable.has(blobId) ? (await blobs.next()).value : undefined;
+        const lockfile = typeof content === 'string' ? tryParse(content) : null;
+        if (lockfile) {
+          tracker.recordSnapshot(path, sha, lockfile, existedBefore);
+        } else {
+          tracker.recordUnreadable(path, existedBefore);
+          skippedSnapshotCount++;
+        }
       }
-      snapshotCount++;
-      const content = readable.has(blobId) ? (await blobs.next()).value : undefined;
-      const lockfile = typeof content === 'string' ? tryParse(content) : null;
-      if (lockfile) {
-        tracker.recordSnapshot(path, sha, lockfile, existedBefore);
-      } else {
-        tracker.recordUnreadable(path, existedBefore);
-        skippedSnapshotCount++;
-      }
+    } finally {
+      // Stops git even when parsing fails half way.
+      await blobs.return();
     }
 
     return {
@@ -66,6 +80,8 @@ export class HistoryReader {
       snapshotCount,
       skippedSnapshotCount,
       isTruncated,
+      presentLockfileCount: tracker.presentLockfileCount,
+      latestSnapshotUnreadable: tracker.endsInBlindSpot,
     };
   }
 
@@ -88,11 +104,24 @@ export class HistoryReader {
       '--',
       ...LOCKFILES,
     ]);
-    const newestFirst = parseCommitLog(output);
-    return {
-      commits: newestFirst.slice(0, this.limits.maxCommits).reverse(),
-      isTruncated: newestFirst.length > this.limits.maxCommits,
-    };
+    const commits = parseCommitLog(output).reverse();
+    const [oldest] = commits;
+    const isTruncated = commits.length > this.limits.maxCommits;
+    if (oldest && isTruncated) oldest.changes = await this.listLockfiles(gitDir, oldest.sha);
+    return { commits, isTruncated };
+  }
+
+  /**
+   * Older history is not read, so the first commit has to describe every lockfile there is.
+   * Otherwise one that has not changed since would go unnoticed.
+   */
+  private async listLockfiles(gitDir: string, sha: string): Promise<LockfileChange[]> {
+    const output = await this.git.run(['--git-dir', gitDir, 'ls-tree', '-r', '-z', sha]);
+    return output.split('\0').flatMap((line) => {
+      const [, blobId, path] = /^\d+ blob ([0-9a-f]+)\t(.+)$/.exec(line) ?? [];
+      if (!blobId || !path || !LOCKFILE_PATH.test(path)) return [];
+      return [{ path, blobId, existedBefore: true }];
+    });
   }
 
   private async findReadableBlobs(gitDir: string, blobIds: string[]): Promise<Set<string>> {

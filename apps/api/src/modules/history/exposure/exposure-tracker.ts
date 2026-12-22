@@ -1,5 +1,6 @@
 import type { ParsedLockfile, PackageKey, PackageOrigin } from '../lockfile/lockfile.types';
 
+/** `isDirect` and `dependencyPath` describe the moment the package was introduced. */
 export type TrackedExposure = PackageOrigin & {
   lockfilePath: string;
   packageName: string;
@@ -9,9 +10,12 @@ export type TrackedExposure = PackageOrigin & {
   /** The package may have been present earlier than `introducedBy`. */
   introducedOnOrBefore: boolean;
   removedBy: string | null;
+  /** The package may have left earlier than `removedBy`. */
+  removedOnOrBefore: boolean;
 };
 
 type LockfileState = {
+  exists: boolean;
   open: Map<PackageKey, TrackedExposure>;
   hasBlindSpot: boolean;
 };
@@ -39,8 +43,14 @@ export class ExposureTracker {
     const state = this.stateOf(path, startsMidHistory);
 
     for (const [key, exposure] of state.open) {
-      if (lockfile.packages.has(key)) continue;
+      const current = lockfile.packages.get(key);
+      if (current) {
+        // A development tool that production starts using is no longer development only.
+        exposure.isDevOnly &&= current.isDevOnly;
+        continue;
+      }
       exposure.removedBy = sha;
+      exposure.removedOnOrBefore = state.hasBlindSpot;
       state.open.delete(key);
     }
 
@@ -55,31 +65,46 @@ export class ExposureTracker {
         introducedBy: sha,
         introducedOnOrBefore: state.hasBlindSpot,
         removedBy: null,
+        removedOnOrBefore: false,
       };
       state.open.set(key, exposure);
       this.exposures.push(exposure);
     }
 
+    state.exists = true;
     state.hasBlindSpot = false;
   }
 
   recordDeletion(path: string, sha: string): void {
     this.recordSnapshot(path, sha, EMPTY_LOCKFILE, false);
+    this.stateOf(path, false).exists = false;
   }
 
   /** Keeps the last known state and marks what follows as only approximately dated. */
   recordUnreadable(path: string, startsMidHistory: boolean): void {
-    this.stateOf(path, startsMidHistory).hasBlindSpot = true;
+    const state = this.stateOf(path, startsMidHistory);
+    state.exists = true;
+    state.hasBlindSpot = true;
   }
 
   results(): TrackedExposure[] {
     return this.exposures;
   }
 
+  /** Lockfiles that exist after the last recorded commit. */
+  get presentLockfileCount(): number {
+    return [...this.lockfiles.values()].filter(({ exists }) => exists).length;
+  }
+
+  /** True when what a lockfile holds now is only known from an earlier version of it. */
+  get endsInBlindSpot(): boolean {
+    return [...this.lockfiles.values()].some(({ exists, hasBlindSpot }) => exists && hasBlindSpot);
+  }
+
   private stateOf(path: string, startsMidHistory: boolean): LockfileState {
     let state = this.lockfiles.get(path);
     if (!state) {
-      state = { open: new Map(), hasBlindSpot: startsMidHistory };
+      state = { exists: true, open: new Map(), hasBlindSpot: startsMidHistory };
       this.lockfiles.set(path, state);
     }
     return state;

@@ -14,6 +14,7 @@ const FRAMEWORK_CODES: Partial<Record<number, ErrorCode>> = {
   [HttpStatus.PAYLOAD_TOO_LARGE]: 'VALIDATION_FAILED',
   [HttpStatus.NOT_FOUND]: 'ROUTE_NOT_FOUND',
   [HttpStatus.TOO_MANY_REQUESTS]: 'RATE_LIMITED',
+  [HttpStatus.SERVICE_UNAVAILABLE]: 'SERVICE_UNAVAILABLE',
 };
 
 @Catch()
@@ -33,8 +34,8 @@ export class ErrorFilter implements ExceptionFilter {
     if (error instanceof AppError) {
       return { statusCode: error.getStatus(), code: error.code, message: error.message };
     }
-    if (error instanceof HttpException) {
-      const statusCode = error.getStatus();
+    if (error instanceof HttpException || isBodyParserError(error)) {
+      const statusCode = error instanceof HttpException ? error.getStatus() : error.status;
       const code = FRAMEWORK_CODES[statusCode];
       if (code === 'RATE_LIMITED') {
         return { statusCode, code, message: 'Too many requests. Wait a minute and try again.' };
@@ -48,4 +49,9 @@ export class ErrorFilter implements ExceptionFilter {
       message: 'Something went wrong on our side.',
     };
   }
+}
+
+/** Express reports malformed and oversized bodies with its own error type. */
+function isBodyParserError(error: unknown): error is Error & { status: number } {
+  return error instanceof Error && 'type' in error && 'status' in error && 'expose' in error;
 }

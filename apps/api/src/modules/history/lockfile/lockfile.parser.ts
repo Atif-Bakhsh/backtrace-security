@@ -1,6 +1,6 @@
 import {
   isObject,
-  isRegistryVersion,
+  isRegistryPackage,
   packageKey,
   type JsonObject,
   type LockedPackage,
@@ -17,7 +17,8 @@ export function parseLockfile(content: string): ParsedLockfile {
   // Version 2 files carry both shapes. `packages` is the complete one.
   if (isObject(lockfile.packages)) return parsePackages(lockfile.packages);
   if (isObject(lockfile.dependencies)) return parseLegacyDependencies(lockfile.dependencies);
-  if (typeof lockfile.lockfileVersion === 'number' || typeof lockfile.name === 'string') {
+  // Version 1 leaves the list out when there is nothing in it. Later versions never do.
+  if (lockfile.lockfileVersion === 1) {
     return { packages: new Map(), originOf: () => ({ isDirect: null, dependencyPath: null }) };
   }
   throw new UnreadableLockfileError('Not an npm lockfile');
@@ -65,7 +66,7 @@ function resolveLegacyVersion(installedName: string, version: unknown) {
   const alias = /^npm:(.+)@([^@]+)$/.exec(version);
   const name = alias?.[1] ?? installedName;
   const resolvedVersion = alias?.[2] ?? version;
-  return isRegistryVersion(resolvedVersion) ? { name, version: resolvedVersion } : null;
+  return isRegistryPackage(name, resolvedVersion) ? { name, version: resolvedVersion } : null;
 }
 
 function addPackage(packages: Map<PackageKey, LockedPackage>, candidate: LockedPackage): void {

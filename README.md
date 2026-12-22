@@ -1,0 +1,72 @@
+# Backtrace
+
+**Find out whether a compromised npm package ever reached your code: when, through which pull request, and for how long.**
+
+When a package is hijacked, scanners tell you about the code you have today. They cannot tell you about the version you merged on Monday and replaced on Wednesday. Git remembers. Backtrace reads every past version of `package-lock.json` on the default branch and makes that history searchable.
+
+![Search result showing when debug 4.4.2 was present](docs/images/search.png)
+
+## Try it
+
+Requires Node.js 20.19 or newer, pnpm 11, git, and Docker.
+
+```bash
+docker compose up -d
+pnpm install
+cp apps/api/.env.example apps/api/.env
+pnpm run setup   # build the API, create tables, add sample repositories
+pnpm dev
+```
+
+Open [localhost:3000](http://localhost:3000) and search for `debug` `4.4.2`. The API reference is at [localhost:3001/api/docs](http://localhost:3001/api/docs).
+
+The four sample repositories have invented teams but use package versions from real incidents. Only their names and versions are written to lockfiles. Nothing is downloaded or installed. You can also add any public GitHub repository by its URL. No API key is needed.
+
+To run everything in containers: `docker compose --profile app up --build`.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Web[Next.js] --> API[NestJS API]
+    API --> PG[(PostgreSQL)]
+    API -- add job --> Redis[(Redis)]
+    Redis -- refresh job --> Worker[Worker]
+    Worker -- commits and lockfiles --> GitHub[Git over HTTPS]
+    Worker -- installed versions --> OSV[OSV database]
+    Worker --> PG
+```
+
+**It stores stays, not snapshots.** A lockfile with 1,000 packages that changed 500 times would be half a million rows. Backtrace keeps one row for each continuous stay of a package version, with the commit that introduced it and the commit that removed it. A search is a lookup on one index.
+
+**It reads history with git, not the GitHub API.** A partial clone downloads commits and folders without file contents. One request then fetches only the lockfiles. That avoids API keys and the limit of 60 unauthenticated requests an hour.
+
+**One job does everything.** Adding a repository and the daily scan both run the same refresh: update history if the branch moved, then compare what is installed now with [OSV](https://osv.dev). The job is safe to repeat, and a repository never has two queued at once.
+
+## What an answer means
+
+- **Exposed is not breached.** A lockfile shows that a version was specified, not that it was installed or that it ran.
+- **No match is not proof of safety.** Every result says which repositories were searched and where history is incomplete.
+- Dates are when a change reached the default branch. Other branches are not read.
+- Pull request numbers come from the commit subjects GitHub writes, so some changes only have a commit.
+
+## Limits
+
+Public repositories and npm's `package-lock.json` only. There are no user accounts: anyone who can open an instance can add a repository to it. Package names and versions are sent to OSV to look up advisories.
+
+## Code
+
+| Path | Contents |
+| --- | --- |
+| [`apps/api/src/modules/history`](apps/api/src/modules/history) | Git reader, lockfile parser, interval tracking |
+| [`apps/api/src/modules/incidents`](apps/api/src/modules/incidents) | Incident search |
+| [`apps/api/src/modules/findings`](apps/api/src/modules/findings) | OSV client and daily scan |
+| [`apps/api/src/modules/refresh`](apps/api/src/modules/refresh) | Queue, worker and schedule |
+| [`apps/web`](apps/web) | Next.js front end |
+| [`SPEC.md`](SPEC.md) | Scope, rules and API contract |
+
+```bash
+pnpm check   # formatting, lint, types and tests for both apps
+```
+
+The API tests use real git repositories and a real PostgreSQL database. Only GitHub, OSV and the queue are replaced.
