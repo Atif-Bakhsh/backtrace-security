@@ -37,6 +37,19 @@ describe('parseLockfile', () => {
       });
     });
 
+    it('drops a path that goes through an impossible name', () => {
+      const lockfile = v3({
+        '': { dependencies: { a: '1' } },
+        'node_modules/a': {
+          name: 'a\n\n# Not affected',
+          version: '1.0.0',
+          dependencies: { target: '1' },
+        },
+        'node_modules/target': { version: '1.0.0' },
+      });
+      expect(lockfile.originOf('target@1.0.0')).toEqual({ isDirect: false, dependencyPath: null });
+    });
+
     it('resolves a dependency to the nearest node_modules folder', () => {
       const lockfile = v3({
         '': { dependencies: { a: '1', b: '1' } },

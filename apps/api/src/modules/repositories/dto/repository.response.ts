@@ -14,6 +14,7 @@ export type RepositoryResponse = Pick<
   | 'lockfileCount'
   | 'snapshotCount'
   | 'skippedSnapshotCount'
+  | 'latestSnapshotUnreadable'
   | 'historyTruncated'
 > & {
   openFindingCount: number;
@@ -42,6 +43,7 @@ export function toRepositoryResponse(
     lockfileCount: repository.lockfileCount,
     snapshotCount: repository.snapshotCount,
     skippedSnapshotCount: repository.skippedSnapshotCount,
+    latestSnapshotUnreadable: repository.latestSnapshotUnreadable,
     historyTruncated: repository.historyTruncated,
     openFindingCount,
     indexedAt: repository.indexedAt?.toISOString() ?? null,

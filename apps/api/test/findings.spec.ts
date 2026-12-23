@@ -65,7 +65,12 @@ describe('Findings and repositories', () => {
       { packageName: 'b', status: 'open', fixedVersion: null, advisory: { isMalware: true } },
       { packageName: 'a', status: 'open', fixedVersion: '1.0.1', advisory: { severity: 'high' } },
     ]);
+    const unread = await test.createRepository('unread');
+    await test.createRepository('waiting');
+    unread.git.lock({ c: '1.0.0' }).commit({ at: '2025-01-01T00:00:00Z', message: 'One' });
+    await test.app.get(IndexingService, { strict: false }).index(await unread.load());
     const summary = await request(test.server).get('/api/v1/findings/summary');
+    expect(summary.body.unscannedRepositoryCount).toBe(1);
     expect(summary.body.open).toMatchObject({ critical: 1, high: 1, malware: 1, total: 2 });
 
     repository.git.lock({ a: '1.0.1' }).commit({ at: '2025-01-02T00:00:00Z', message: 'Fix' });

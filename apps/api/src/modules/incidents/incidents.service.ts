@@ -31,14 +31,15 @@ export class IncidentsService {
       );
     }
 
+    const packageName = await this.resolveName(query.package);
     const [repositories, exposures] = await Promise.all([
       this.repositories.find({ order: { owner: 'ASC', name: 'ASC' } }),
-      this.findExposures(query.package, versionRange),
+      this.findExposures(packageName, versionRange),
     ]);
     const matches = toExposureResponses(exposures);
 
     return {
-      query: { packageName: query.package, versionRange },
+      query: { packageName, versionRange },
       verdict: verdictFor(matches),
       coverage: describeCoverage(repositories),
       matches,
@@ -50,10 +51,17 @@ export class IncidentsService {
     const pattern = `${prefix.replace(/[\\%_]/g, '\\$&')}%`;
     const rows = await this.exposures.query<{ name: string }[]>(
       `SELECT DISTINCT package_name AS name FROM package_exposures
-       WHERE package_name LIKE $1 ORDER BY name LIMIT $2`,
-      [pattern, MAX_SUGGESTIONS],
+       WHERE package_name LIKE $1 OR package_name LIKE $2 ORDER BY name LIMIT $3`,
+      [pattern, pattern.toLowerCase(), MAX_SUGGESTIONS],
     );
     return rows.map(({ name }) => name);
+  }
+
+  /** New npm names are lowercase, but some old ones are not, so what was typed is tried first. */
+  private async resolveName(name: string): Promise<string> {
+    const lowercase = name.toLowerCase();
+    if (lowercase === name || (await this.exposures.existsBy({ packageName: name }))) return name;
+    return lowercase;
   }
 
   /** Postgres does not understand npm ranges, so versions are narrowed down here first. */

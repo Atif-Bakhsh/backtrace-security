@@ -25,6 +25,8 @@ export type FindingResponse = {
 export type FindingsSummaryResponse = {
   open: Record<Severity, number> & { malware: number; total: number };
   lastScannedAt: string | null;
+  /** Repositories with a history but no finished scan, which `lastScannedAt` cannot show. */
+  unscannedRepositoryCount: number;
 };
 
 export function toFindingResponse({ advisory, ...finding }: FindingEntity): FindingResponse {

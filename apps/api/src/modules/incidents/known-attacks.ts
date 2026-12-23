@@ -69,6 +69,12 @@ export const KNOWN_ATTACKS: KnownAttack[] = [
           '21.8.0',
         ],
       },
+      { name: '@nx/devkit', versions: ['20.9.0', '21.5.0'] },
+      { name: '@nx/js', versions: ['20.9.0', '21.5.0'] },
+      { name: '@nx/workspace', versions: ['20.9.0', '21.5.0'] },
+      { name: '@nx/node', versions: ['20.9.0', '21.5.0'] },
+      { name: '@nx/eslint', versions: ['21.5.0'] },
+      { name: '@nx/enterprise-cloud', versions: ['3.2.0'] },
     ],
   },
   {
@@ -81,6 +87,7 @@ export const KNOWN_ATTACKS: KnownAttack[] = [
       { name: 'synckit', versions: ['0.11.9'] },
       { name: '@pkgr/core', versions: ['0.2.8'] },
       { name: 'napi-postinstall', versions: ['0.3.1'] },
+      { name: 'got-fetch', versions: ['5.1.11', '5.1.12'] },
     ],
   },
   {

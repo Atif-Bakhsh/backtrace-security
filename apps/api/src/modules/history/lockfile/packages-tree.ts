@@ -1,4 +1,5 @@
 import {
+  PACKAGE_NAME,
   isObject,
   isRegistryPackage,
   packageKey,
@@ -120,9 +121,10 @@ function dependencyNames({ node, depth }: Visit): string[] {
   return groups.flatMap((group) => (isObject(group) ? Object.keys(group) : []));
 }
 
-function pathTo(visit: Visit): string[] {
+/** Null when a step has an impossible name: the path is shown to people, and anyone can write it. */
+function pathTo(visit: Visit): string[] | null {
   const path: string[] = [];
   for (let step: Visit | null = visit; step?.parent; step = step.parent)
     path.unshift(step.node.name);
-  return path;
+  return path.every((name) => PACKAGE_NAME.test(name)) ? path : null;
 }

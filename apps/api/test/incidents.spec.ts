@@ -102,7 +102,7 @@ describe('Indexing and incident search', () => {
     const { body } = await search({ package: 'a' });
     expect(body.matches).toHaveLength(1);
     expect(body.coverage.gaps).toEqual([
-      { repositoryId: repository.id, fullName: 'test/web', reason: 'failed' },
+      { repositoryId: repository.id, fullName: 'test/web', reason: 'update_failed' },
     ]);
   });
 
@@ -200,8 +200,38 @@ describe('Indexing and incident search', () => {
     const suggest = async (prefix: string) =>
       (await request(test.server).get('/api/v1/packages').query({ prefix }).expect(200)).body.items;
     expect(await suggest('deb')).toEqual(['debug', 'debug-extra']);
+    expect(await suggest('Deb')).toEqual(['debug', 'debug-extra']);
     expect(await suggest('lodash_')).toEqual(['lodash_a']);
     expect(await suggest('%')).toEqual([]);
+  });
+
+  it('finds a package typed with capitals', async () => {
+    const repository = await test.createRepository('web');
+    repository.git
+      .lock({ debug: '4.4.1', JSONStream: '1.3.5' })
+      .commit({ at: '2025-01-01T00:00:00Z', message: 'One' });
+    await indexing.index(await repository.load());
+
+    const found = async (name: string) => (await search({ package: name }).expect(200)).body;
+    expect(await found('Debug')).toMatchObject({
+      query: { packageName: 'debug' },
+      verdict: 'exposed',
+    });
+    expect(await found('JSONStream')).toMatchObject({
+      query: { packageName: 'JSONStream' },
+      verdict: 'exposed',
+    });
+  });
+
+  it('rejects control characters instead of failing on them', async () => {
+    const repository = await test.createRepository('web');
+    for (const url of [
+      'packages?prefix=%00',
+      `repositories/${repository.id}/packages?search=%00`,
+    ]) {
+      const { body } = await request(test.server).get(`/api/v1/${url}`).expect(400);
+      expect(body.code).toBe('VALIDATION_FAILED');
+    }
   });
 
   it('lists what a repository uses now, and since when', async () => {
