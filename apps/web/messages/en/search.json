@@ -1,0 +1,102 @@
+{
+  "title": "Search",
+  "heading": "Search dependency history",
+  "intro": "Enter an npm package, and a version if you know it. The search covers every lockfile version Backtrace has read, including ones replaced long ago.",
+  "resultsFor": "Search results for {query}",
+  "loading": "Searching lockfile history",
+  "form": {
+    "package": "Package",
+    "version": "Version or range (optional)",
+    "versionExample": "{version} or {range}",
+    "submit": "Search history",
+    "pending": "Searching"
+  },
+  "examples": "Incidents to try",
+  "anyVersion": "{package}, any version",
+  "verdict": {
+    "nothingSearched": "<answer>No answer yet.</answer> No repository has been searched.",
+    "noMatch": "<answer>No match</answer> in the {count, plural, one {{n} repository} other {{n} repositories}} searched.",
+    "present": "<answer>Yes,</answer> and it is still present in {places}.",
+    "presentAnyVersion": "<answer>Yes,</answer> a version of {package} is present in {places}.",
+    "removed": "<answer>Yes.</answer> {query} reached {count, plural, one {{n} repository} other {{n} repositories}} and is no longer present.",
+    "removedAnyVersion": "<answer>Yes.</answer> {package} reached {count, plural, one {{n} repository} other {{n} repositories}} and is no longer present.",
+    "manyPlaces": "{count, plural, one {{n} repository} other {{n} repositories}}"
+  },
+  "versions": {
+    "explanation": "No version was given, so this lists every version of {package} in the history: {count, plural, one {{n} version} other {{n} versions}}. Being listed does not mean a version is compromised. To check an incident, search for the affected version.",
+    "label": "Search one version",
+    "more": "and {n} more below"
+  },
+  "coverage": {
+    "label": "Coverage",
+    "searched": "Searched {searched} of {count, plural, one {{n} repository} other {{n} repositories}}, default branch only.",
+    "complete": "No gaps in the history that was read.",
+    "incomplete": "The answer is incomplete for {count, plural, one {{n} repository} other {{n} repositories}}:",
+    "checked": "History checked <time>{date}</time>"
+  },
+  "gap": {
+    "not_indexed": "Not indexed yet, so it was not searched.",
+    "failed": "Indexing failed, so it was not searched.",
+    "no_lockfile": "No package-lock.json on the default branch now, so what it uses today is not known.",
+    "history_truncated": "Only the newest commits were read. Older history was not searched.",
+    "snapshots_skipped": "Some lockfile versions were skipped, so a match could be missing.",
+    "latest_snapshot_unreadable": "The newest lockfile could not be read. \"Present\" means present in the last version that could.",
+    "update_failed": "The last update failed, so only the history read before it was searched."
+  },
+  "caveat": {
+    "match": "A lockfile shows that a version was specified. It does not show that it was installed or that it ran.",
+    "noMatch": "No match is not proof of safety. It covers only the lockfile history that was searched, on the default branch, and nothing installed outside it."
+  },
+  "noMatch": {
+    "heading": "What to try next",
+    "allVersions": "<link>Search every version of {package}</link> to see whether the package was ever there.",
+    "otherPackages": "Try the other packages named in the advisory. One attack often touches several.",
+    "knownAttacks": "<link>Check the known attacks</link>, which are already compared with these repositories.",
+    "addRepository": "<link>Add a public repository</link> to have something to search."
+  },
+  "matches": {
+    "timeline": "Timeline",
+    "heading": "What happened in each repository",
+    "more": "{count, plural, one {Show {n} more} other {Show {n} more}}"
+  },
+  "detail": {
+    "present": "Still present",
+    "removed": "Removed",
+    "introduced": "Introduced",
+    "notRemoved": "Not removed yet",
+    "onOrBefore": "on or before {date}",
+    "duration": "In the lockfile for",
+    "origin": "Came in as",
+    "devOnly": "Development only",
+    "lockfile": "Lockfile",
+    "steps": "If this version is compromised"
+  },
+  "origin": {
+    "direct": "Direct dependency",
+    "transitive": "Transitive, path unknown",
+    "unrecorded": "Not recorded in this lockfile format"
+  },
+  "steps": {
+    "checkWindow": "Check CI logs for installs between {from} and {to}.",
+    "rotateWindow": "If an install ran in that window, rotate the credentials its environment could read: npm, cloud and CI tokens, SSH keys.",
+    "rebuild": "Rebuild container images and clear dependency caches created in that window.",
+    "removePackage": "Upgrade or remove {version}, then commit the new lockfile.",
+    "removeParent": "Upgrade or remove {parent}, which brought in {version}, then commit the new lockfile.",
+    "rotate": "Rotate the credentials that install environments could read: npm, cloud and CI tokens, SSH keys.",
+    "checkSince": "Check CI logs for installs since {from}."
+  },
+  "report": {
+    "copy": "Copy report",
+    "copied": "Report copied as Markdown.",
+    "refused": "The browser did not allow copying. Select the text below and copy it yourself.",
+    "text": "Report text",
+    "title": "Backtrace report: {query}",
+    "searchedFor": "Searched for",
+    "searchedAt": "Searched on",
+    "coverage": "Coverage",
+    "checkedAt": "History checked",
+    "gaps": "Gaps",
+    "status": "Status",
+    "limits": "What this does not prove"
+  }
+}

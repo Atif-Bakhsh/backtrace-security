@@ -3,8 +3,9 @@
 import { useMemo, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { useCopy } from '@/i18n/copy';
 import type { Exposure } from '@/lib/api/types';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import {
   findNextEvent,
   getDomain,
@@ -39,18 +40,20 @@ type TimelineProps = {
 };
 
 export function Timeline({ exposures, now, initialTime }: TimelineProps) {
+  const copy = useCopy();
+  const { t, locale } = copy;
   const { stays, domain, events, ticks } = useMemo(() => {
     const stays = exposures.map(toStay);
     const domain = getDomain(stays, now);
-    return { stays, domain, events: getEvents(stays), ticks: getTicks(domain) };
-  }, [exposures, now]);
+    return { stays, domain, events: getEvents(stays), ticks: getTicks(domain, locale) };
+  }, [exposures, now, locale]);
 
   const [time, setTime] = useState(initialTime ?? domain.end);
   const [isExpanded, setIsExpanded] = useState(false);
 
   const position = toFraction(time, domain);
-  const moment = formatDateTime(time);
-  const statement = describeMoment(exposures, time);
+  const moment = formatDateTime(time, locale);
+  const statement = describeMoment(exposures, time, copy);
   const previousEvent = findNextEvent(time, events, -1);
   const nextEvent = findNextEvent(time, events, 1);
   const rows = isExpanded ? exposures : exposures.slice(0, COLLAPSED_ROWS);
@@ -78,16 +81,16 @@ export function Timeline({ exposures, now, initialTime }: TimelineProps) {
         </p>
         <div className={styles.controls}>
           <Button
-            aria-label="Previous change"
-            title="Previous change"
+            aria-label={t('timeline.previous')}
+            title={t('timeline.previous')}
             disabled={previousEvent === undefined}
             onClick={() => previousEvent !== undefined && setTime(previousEvent)}
           >
             <ChevronLeft size={16} aria-hidden />
           </Button>
           <Button
-            aria-label="Next change"
-            title="Next change"
+            aria-label={t('timeline.next')}
+            title={t('timeline.next')}
             disabled={nextEvent === undefined}
             onClick={() => nextEvent !== undefined && setTime(nextEvent)}
           >
@@ -117,11 +120,12 @@ export function Timeline({ exposures, now, initialTime }: TimelineProps) {
           <input
             className={styles.slider}
             type="range"
+            dir="ltr"
             min={0}
             max={SLIDER_MAX}
             value={Math.round(position * SLIDER_MAX)}
-            aria-label="Moment in time"
-            aria-valuetext={`${moment}: ${statement}`}
+            aria-label={t('timeline.slider')}
+            aria-valuetext={t('timeline.value', { moment, statement })}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
           />
@@ -130,10 +134,14 @@ export function Timeline({ exposures, now, initialTime }: TimelineProps) {
       </div>
 
       <div className={styles.footer}>
-        <p>{describeDomain(domain)}. Drag the line to rewind.</p>
+        <p>
+          {describeDomain(domain, copy)}. {t('timeline.hint')}
+        </p>
         {exposures.length > COLLAPSED_ROWS && (
           <Button aria-expanded={isExpanded} onClick={() => setIsExpanded(!isExpanded)}>
-            {isExpanded ? 'Show fewer rows' : `Show all ${exposures.length} rows`}
+            {isExpanded
+              ? t('timeline.showFewer')
+              : t('timeline.showAll', { n: formatNumber(exposures.length) })}
           </Button>
         )}
       </div>

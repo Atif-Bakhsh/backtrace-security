@@ -1,0 +1,113 @@
+{
+  "tagline": "Find out whether a compromised npm package ever reached your code, when, through which change, and for how long.",
+  "nav": {
+    "label": "Main",
+    "overview": "Overview",
+    "search": "Search",
+    "repositories": "Repositories",
+    "alerts": "Alerts",
+    "home": "Backtrace home"
+  },
+  "footer": {
+    "promise": "Backtrace reads npm lockfile history. It never installs or runs a package.",
+    "utc": "All times are UTC.",
+    "product": "Product",
+    "project": "Project",
+    "source": "Source code",
+    "data": "Advisory data from OSV"
+  },
+  "utc": "UTC",
+  "never": "Never",
+  "count": {
+    "repository": "{count, plural, one {{n} repository} other {{n} repositories}}",
+    "lockfile": "{count, plural, one {{n} lockfile} other {{n} lockfiles}}",
+    "version": "{count, plural, one {{n} version} other {{n} versions}}",
+    "openFinding": "{count, plural, one {{n} open finding} other {{n} open findings}}"
+  },
+  "duration": {
+    "underMinute": "under a minute",
+    "minute": "{count, plural, one {{n} minute} other {{n} minutes}}",
+    "hour": "{count, plural, one {{n} hour} other {{n} hours}}",
+    "day": "{count, plural, one {{n} day} other {{n} days}}",
+    "month": "{count, plural, one {{n} month} other {{n} months}}",
+    "year": "{count, plural, one {{n} year} other {{n} years}}",
+    "pair": "{large} {small}",
+    "around": "around {duration}",
+    "atLeast": "at least {duration}",
+    "upTo": "up to {duration}"
+  },
+  "commit": {
+    "pullRequest": "PR #{number}",
+    "commit": "commit {sha}",
+    "by": "by {author}"
+  },
+  "severity": {
+    "critical": "Critical",
+    "high": "High",
+    "moderate": "Moderate",
+    "low": "Low",
+    "unknown": "Unknown"
+  },
+  "pagination": {
+    "label": "Pages",
+    "position": "Page {page} of {total}",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "notFound": {
+    "title": "There is nothing at this address",
+    "body": "The page may have moved, or the repository may have been removed from Backtrace.",
+    "action": "Go to search"
+  },
+  "failed": {
+    "title": "This page failed to load",
+    "body": "Nothing was changed. Try again, or come back in a few minutes.",
+    "action": "Try again"
+  },
+  "errors": {
+    "API_UNAVAILABLE": {
+      "title": "Backtrace is offline",
+      "body": "The Backtrace API did not respond. Check that it is running, then try again."
+    },
+    "VALIDATION_FAILED": {
+      "title": "That request cannot be run",
+      "body": "Part of the address or the form is not valid. A package name looks like debug or @scope/name."
+    },
+    "INVALID_REPOSITORY_URL": {
+      "title": "That is not a GitHub repository",
+      "body": "Enter a GitHub address, such as https://github.com/owner/name."
+    },
+    "INVALID_VERSION_RANGE": {
+      "title": "That version cannot be read",
+      "body": "Enter a version such as 4.4.2, or an npm range."
+    },
+    "REPOSITORY_NOT_ACCESSIBLE": {
+      "title": "That repository cannot be read",
+      "body": "GitHub could not serve it. Check the name, and that the repository is public."
+    },
+    "REPOSITORY_NOT_FOUND": {
+      "title": "Repository not found",
+      "body": "It may have been removed from Backtrace."
+    },
+    "REPOSITORY_LIMIT_REACHED": {
+      "title": "The list is full",
+      "body": "This copy of Backtrace has reached its limit of repositories."
+    },
+    "RATE_LIMITED": {
+      "title": "Too many requests",
+      "body": "Wait a minute, then try again."
+    },
+    "ROUTE_NOT_FOUND": {
+      "title": "Not found",
+      "body": "There is nothing at this address."
+    },
+    "SERVICE_UNAVAILABLE": {
+      "title": "Backtrace is temporarily unavailable",
+      "body": "Try again in a few minutes."
+    },
+    "INTERNAL_ERROR": {
+      "title": "Something went wrong",
+      "body": "Try again in a few minutes."
+    }
+  }
+}

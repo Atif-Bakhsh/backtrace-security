@@ -31,3 +31,6 @@ export function buildExposure(overrides: Partial<Exposure> = {}): Exposure {
     ...overrides,
   };
 }
+
+/** Isolates are invisible, so expected Arabic sentences are written without them. */
+export const stripIsolates = (text: string): string => text.replace(/[\u2068\u2069]/g, '');

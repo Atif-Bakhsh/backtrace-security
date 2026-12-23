@@ -1,18 +1,35 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, type ReactNode } from 'react';
 import { SubmitButton } from '@/components/ui/SubmitButton';
-import { addRepositoryAction } from '@/lib/actions';
+import { useCopy } from '@/i18n/copy';
+import { addRepositoryAction, type AddRepositoryState } from '@/lib/actions';
 import styles from './AddRepositoryForm.module.css';
 
+function FormMessage({ state }: { state: AddRepositoryState }) {
+  const { t } = useCopy();
+  switch (state.status) {
+    case 'idle':
+      return t('repositories.add.hint');
+    case 'error':
+      return t('repositories.add.failed', { reason: t(`common.errors.${state.code}.body`) });
+    default:
+      return t.rich(`repositories.add.${state.status}`, {
+        repository: state.fullName,
+        name: (chunks: ReactNode) => <bdi>{chunks}</bdi>,
+      });
+  }
+}
+
 export function AddRepositoryForm() {
+  const { t } = useCopy();
   const [state, formAction] = useActionState(addRepositoryAction, { status: 'idle' });
   const hasError = state.status === 'error';
 
   return (
     <form action={formAction} noValidate>
       <label className={styles.label} htmlFor="repository-url">
-        Add a public GitHub repository
+        {t('repositories.add.label')}
       </label>
       <div className={styles.row}>
         <input
@@ -21,6 +38,7 @@ export function AddRepositoryForm() {
           id="repository-url"
           name="url"
           type="url"
+          dir="ltr"
           defaultValue={hasError ? state.url : ''}
           placeholder="https://github.com/owner/name"
           aria-invalid={hasError}
@@ -28,12 +46,13 @@ export function AddRepositoryForm() {
           autoComplete="off"
           spellCheck={false}
         />
-        <SubmitButton label="Add repository" pendingLabel="Adding" />
+        <SubmitButton
+          label={t('repositories.add.submit')}
+          pendingLabel={t('repositories.add.pending')}
+        />
       </div>
       <p className={styles.message} id="repository-url-message" role="status">
-        {state.status === 'idle'
-          ? 'Read-only. Lockfiles are parsed as data and nothing is installed.'
-          : `${hasError ? 'Not added. ' : ''}${state.message}`}
+        <FormMessage state={state} />
       </p>
     </form>
   );

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
 import type { ApiError } from '@/lib/api/client';
 import styles from './Notice.module.css';
 
@@ -13,18 +14,11 @@ export function Notice({ title, children, role }: NoticeProps) {
   );
 }
 
-const ERROR_TITLES: Partial<Record<ApiError['code'], string>> = {
-  API_UNAVAILABLE: 'Backtrace is offline',
-  INVALID_VERSION_RANGE: 'That version cannot be read',
-  VALIDATION_FAILED: 'That search cannot be run',
-  RATE_LIMITED: 'Too many requests',
-  SERVICE_UNAVAILABLE: 'Backtrace is temporarily unavailable',
-};
-
 export function ErrorNotice({ error }: { error: ApiError }) {
+  const t = useTranslations(`common.errors.${error.code}`);
   return (
-    <Notice title={ERROR_TITLES[error.code] ?? 'Something went wrong'} role="alert">
-      <p>{error.message}</p>
+    <Notice title={t('title')} role="alert">
+      <p>{t('body')}</p>
     </Notice>
   );
 }

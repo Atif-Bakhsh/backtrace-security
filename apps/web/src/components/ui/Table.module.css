@@ -2,29 +2,31 @@
   width: 100%;
   border-collapse: collapse;
   font-size: var(--text-sm);
-  text-align: left;
 }
 
 .table th {
-  padding: 0 16px 10px 0;
+  padding-block: 0 10px;
+  padding-inline: 0 16px;
   color: var(--text-muted);
   font-weight: 400;
+  text-align: start;
   white-space: nowrap;
 }
 
 .table td {
-  padding: 16px 16px 16px 0;
+  padding-block: 16px;
+  padding-inline: 0 16px;
   border-top: 1px solid var(--line);
   vertical-align: top;
 }
 
 .table :is(th, td):last-child {
-  padding-right: 0;
+  padding-inline-end: 0;
 }
 
 .table .numeric {
-  padding-right: 48px;
-  text-align: right;
+  padding-inline-end: 48px;
+  text-align: end;
 }
 
 .narrowOnly {

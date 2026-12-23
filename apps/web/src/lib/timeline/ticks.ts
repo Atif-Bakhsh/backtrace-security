@@ -1,3 +1,5 @@
+import type { Copy } from '@/i18n/copy';
+import type { Locale } from '@/i18n/routing';
 import { formatDate, formatTime, monthName } from '@/lib/format';
 import { toFraction, type Domain } from './scale';
 
@@ -59,9 +61,9 @@ function getFixedTimes(size: number, { start, end }: Domain): number[] {
   return times;
 }
 
-function formatTick(time: number, { unit, count }: Interval): string {
+function formatTick(time: number, { unit, count }: Interval, locale: Locale): string {
   const date = new Date(time);
-  const month = monthName(date.getUTCMonth());
+  const month = monthName(date.getUTCMonth(), locale);
   if (unit === 'month') {
     return count >= 12 ? String(date.getUTCFullYear()) : `${month} ${date.getUTCFullYear()}`;
   }
@@ -70,7 +72,7 @@ function formatTick(time: number, { unit, count }: Interval): string {
 }
 
 /** Picks the finest calendar interval that keeps the axis to a readable number of labels. */
-export function getTicks(domain: Domain): Tick[] {
+export function getTicks(domain: Domain, locale: Locale): Tick[] {
   const span = domain.end - domain.start;
   const interval =
     INTERVALS.find(({ unit, count }) => span / (DURATION[unit] * count) <= MAX_TICKS) ?? LONGEST;
@@ -82,7 +84,7 @@ export function getTicks(domain: Domain): Tick[] {
     .map((time) => ({
       time,
       position: toFraction(time, domain),
-      label: formatTick(time, interval),
+      label: formatTick(time, interval, locale),
     }))
     .filter(({ position }) => position >= EDGE_FRACTION && position <= 1 - EDGE_FRACTION);
 
@@ -97,7 +99,7 @@ export function getTicks(domain: Domain): Tick[] {
   }));
 }
 
-export function describeDomain({ start, end }: Domain): string {
-  const [from, to] = [formatDate(start), formatDate(end)];
-  return from === to ? `${from}, UTC` : `${from} to ${to}, UTC`;
+export function describeDomain({ start, end }: Domain, { t, locale }: Copy): string {
+  const [from, to] = [formatDate(start, locale), formatDate(end, locale)];
+  return from === to ? t('timeline.day', { day: from }) : t('timeline.range', { from, to });
 }

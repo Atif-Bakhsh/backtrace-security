@@ -1,0 +1,22 @@
+.headline {
+  max-width: 26ch;
+}
+
+.headline::before {
+  display: inline-block;
+  width: 0.36em;
+  height: 0.36em;
+  margin-inline-end: 0.4em;
+  border-radius: 50%;
+  background: var(--text-faint);
+  vertical-align: 0.14em;
+  content: '';
+}
+
+.headline[data-verdict='exposed']::before {
+  background: var(--red);
+}
+
+.headline[data-verdict='no_match']::before {
+  background: var(--green);
+}

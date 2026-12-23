@@ -10,7 +10,11 @@
 
 .icon {
   display: inline;
-  margin-left: 2px;
+  margin-inline-start: 2px;
   color: var(--text-faint);
   vertical-align: -1px;
+}
+
+.icon:dir(rtl) {
+  transform: scaleX(-1);
 }

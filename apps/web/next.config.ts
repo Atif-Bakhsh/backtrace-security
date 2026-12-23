@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
 
 const nextConfig: NextConfig = {
   // Only the Docker image needs the self-contained server; `next start` does not support it.
@@ -7,6 +8,7 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
   poweredByHeader: false,
   agentRules: false,
+  experimental: { agentUpgrade: false },
 };
 
-export default nextConfig;
+export default createNextIntlPlugin()(nextConfig);

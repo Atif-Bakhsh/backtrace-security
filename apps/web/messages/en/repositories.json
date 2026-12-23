@@ -1,0 +1,111 @@
+{
+  "title": "Repositories",
+  "intro": "Backtrace reads every version of <file>package-lock.json</file> on the default branch.",
+  "empty": {
+    "title": "No repositories yet",
+    "body": "Add one above to start reading its history."
+  },
+  "add": {
+    "label": "Add a public GitHub repository",
+    "submit": "Add repository",
+    "pending": "Adding",
+    "hint": "Read-only. Lockfiles are parsed as data and nothing is installed.",
+    "failed": "Not added. {reason}",
+    "queued": "<name>{repository}</name> is queued. Reading its history can take a few minutes.",
+    "exists": "<name>{repository}</name> is already in the list."
+  },
+  "status": {
+    "queued": "Queued",
+    "indexing": "Indexing",
+    "ready": "Ready",
+    "failed": "Failed"
+  },
+  "source": {
+    "demo": "Sample repository",
+    "github": "Public on GitHub"
+  },
+  "findings": {
+    "open": "{n} open",
+    "none": "None open",
+    "notScanned": "Not scanned"
+  },
+  "table": {
+    "caption": "Indexed repositories",
+    "repository": "Repository",
+    "status": "Status",
+    "lockfiles": "Lockfiles",
+    "versions": "Versions read",
+    "findings": "Findings",
+    "lastIndexed": "Last indexed",
+    "read": "{lockfiles}, {versions} read"
+  },
+  "gaps": {
+    "heading": "Gaps in this history",
+    "REPOSITORY_NOT_ACCESSIBLE": "GitHub could not serve this repository. It may be private, renamed or deleted.",
+    "GIT_TIMEOUT": "Reading the history took too long and was stopped.",
+    "INDEXING_FAILED": "The history could not be read.",
+    "inProgress": "Indexing has not finished, so what is shown may be missing or out of date.",
+    "noLockfile": "There is no package-lock.json on the default branch now, so what it uses today is not known.",
+    "truncated": "Only the newest commits were read. The earliest dates read \"on or before\".",
+    "skipped": "{count, plural, one {{n} lockfile version could not be read and was skipped.} other {{n} lockfile versions could not be read and were skipped.}}",
+    "latestUnreadable": "The newest lockfile could not be read. What this page shows as current comes from the last version that could."
+  },
+  "detail": {
+    "unavailable": "Repository unavailable",
+    "viewOnGitHub": "View on GitHub",
+    "sample": "Sample repository with invented people and real package versions.",
+    "facts": {
+      "status": "Status",
+      "defaultBranch": "Default branch",
+      "unknownBranch": "Not known yet",
+      "lockfiles": "Lockfiles",
+      "versions": "Lockfile versions read",
+      "findings": "Open findings",
+      "indexed": "Last indexed",
+      "checked": "History checked",
+      "scanned": "Last scanned"
+    }
+  },
+  "attacks": {
+    "heading": "Known attacks",
+    "none": "None of the {n} known attacks we check was found in this history. This is not proof of safety.",
+    "notSearched": "This history has not been read yet, so it was not checked for known attacks.",
+    "unavailable": "Known attacks could not be checked right now."
+  },
+  "views": {
+    "label": "Repository views",
+    "changes": "Changes",
+    "packages": "Packages now"
+  },
+  "changes": {
+    "empty": "No lockfile changes have been read.",
+    "updated": "Updated",
+    "added": "Added",
+    "removed": "Removed",
+    "to": "to",
+    "more": "{n} more",
+    "unlisted": "{count, plural, one {{n} more package version changed in this commit.} other {{n} more package versions changed in this commit.}}",
+    "none": "No package versions changed."
+  },
+  "packages": {
+    "searchLabel": "Package name",
+    "search": "Search",
+    "searching": "Searching",
+    "clear": "Clear search",
+    "total": "{count, plural, one {{n} package version in the newest lockfiles read.} other {{n} package versions in the newest lockfiles read.}}",
+    "matching": "{count, plural, one {{n} package version has a name containing <name>{search}</name>.} other {{n} package versions have a name containing <name>{search}</name>.}}",
+    "empty": "No packages are known to be in this repository now.",
+    "noMatch": "No package in the newest lockfiles read has a name containing <name>{search}</name>.",
+    "caption": "Packages in the newest lockfiles read. Each one links to its timeline in search.",
+    "package": "Package",
+    "dependency": "Dependency",
+    "since": "Since",
+    "findings": "Open findings",
+    "lockfile": "Lockfile",
+    "direct": "Direct",
+    "indirect": "Indirect",
+    "notRecorded": "Not recorded",
+    "devOnly": "Development only",
+    "onOrBefore": "On or before {date}"
+  }
+}

@@ -76,7 +76,7 @@ type Repository = {
   status: 'queued' | 'indexing' | 'ready' | 'failed';
   failureCode: 'REPOSITORY_NOT_ACCESSIBLE' | 'GIT_TIMEOUT' | 'INDEXING_FAILED' | null;
   lockfileCount: number; snapshotCount: number; skippedSnapshotCount: number;
-  historyTruncated: boolean; openFindingCount: number;
+  historyTruncated: boolean; latestSnapshotUnreadable: boolean; openFindingCount: number;
   indexedAt: string | null; // stored history last changed
   checkedAt: string | null; // branch last compared with stored history
   lastScannedAt: string | null; createdAt: string;
@@ -101,7 +101,7 @@ type IncidentSearchResult = {
     repositoriesTotal: number; repositoriesSearched: number;
     checkedAt: string | null; // the oldest among searched repositories
     gaps: { repositoryId: string; fullName: string;
-      reason: 'not_indexed' | 'failed' | 'no_lockfile' | 'history_truncated'
+      reason: 'not_indexed' | 'failed' | 'update_failed' | 'no_lockfile' | 'history_truncated'
         | 'latest_snapshot_unreadable' | 'snapshots_skipped' }[];
   };
   matches: Exposure[]; // present first, then most recently introduced
@@ -143,6 +143,7 @@ type Finding = {
 
 type FindingsSummary = {
   open: Record<Severity, number> & { malware: number; total: number }; lastScannedAt: string | null; // the oldest
+  unscannedRepositoryCount: number; // indexed, but no scan has finished
 };
 ```
 

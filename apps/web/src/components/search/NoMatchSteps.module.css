@@ -1,0 +1,25 @@
+.next {
+  margin-top: 48px;
+}
+
+.heading {
+  margin-bottom: 16px;
+  font-size: var(--text-lg);
+}
+
+.steps li {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+}
+
+.link {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--line-hover);
+  text-underline-offset: 4px;
+}
+
+.link:hover {
+  text-decoration-color: currentcolor;
+}

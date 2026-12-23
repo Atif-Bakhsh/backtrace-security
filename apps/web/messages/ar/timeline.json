@@ -1,0 +1,29 @@
+{
+  "previous": "التغيير السابق",
+  "next": "التغيير التالي",
+  "slider": "اللحظة الزمنية",
+  "value": "{moment}: {statement}",
+  "hint": "اسحب الخط للرجوع بالزمن.",
+  "showAll": "عرض كل الصفوف ({n})",
+  "showFewer": "عرض صفوف أقل",
+  "day": "{day}، بتوقيت UTC",
+  "range": "من {from} إلى {to}، بتوقيت UTC",
+  "state": {
+    "unread": "سجل غير مقروء",
+    "before": "لم تصل بعد",
+    "present": "موجودة",
+    "removed": "أُزيلت"
+  },
+  "moment": {
+    "present": "كان الإصدار {version} موجودًا في {repositories}",
+    "morePresent": "{count, plural, zero {ولم يوجد أي إصدار آخر ({n})} one {وكان إصدار آخر موجودًا} two {وكان إصداران آخران موجودين} few {وكانت {n} إصدارات أخرى موجودة} many {وكان {n} إصدارًا آخر موجودًا} other {وكان {n} إصدار آخر موجودًا}}",
+    "clauseSeparator": "؛ ",
+    "nameSeparator": " و",
+    "moreRepositories": "{names} و{count, plural, zero {{n} مستودع آخر} one {مستودع آخر} two {مستودعين آخرين} few {{n} مستودعات أخرى} many {{n} مستودعًا آخر} other {{n} مستودع آخر}}",
+    "unread": "هذه اللحظة تسبق أقدم إيداع قُرئ.",
+    "versionAbsent": "لم يكن الإصدار {version} موجودًا في {repository}.",
+    "versionAbsentEverywhere": "لم يكن الإصدار {version} موجودًا في أي من هذه المستودعات.",
+    "allAbsent": "لم يكن أي من هذه الإصدارات موجودًا في {repository}.",
+    "allAbsentEverywhere": "لم يكن أي من هذه الإصدارات موجودًا في أي من هذه المستودعات."
+  }
+}

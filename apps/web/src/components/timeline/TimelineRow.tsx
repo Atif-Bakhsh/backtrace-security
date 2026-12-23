@@ -1,7 +1,8 @@
+import { useCopy } from '@/i18n/copy';
 import type { Exposure } from '@/lib/api/types';
 import { describeDuration } from '@/lib/incident';
 import { getBarExtent, toFraction, toStay, type Domain } from '@/lib/timeline/scale';
-import { getStateAt, STATE_LABELS } from '@/lib/timeline/state';
+import { getStateAt } from '@/lib/timeline/state';
 import styles from './Timeline.module.css';
 
 const ROOT_LOCKFILE = 'package-lock.json';
@@ -9,6 +10,7 @@ const ROOT_LOCKFILE = 'package-lock.json';
 type TimelineRowProps = { exposure: Exposure; domain: Domain; time: number };
 
 export function TimelineRow({ exposure, domain, time }: TimelineRowProps) {
+  const copy = useCopy();
   const { packageName, version, repository, lockfilePath } = exposure;
   const stay = toStay(exposure);
   const state = getStateAt(stay, time);
@@ -20,14 +22,14 @@ export function TimelineRow({ exposure, domain, time }: TimelineRowProps) {
   return (
     <li className={styles.row} data-state={state}>
       <div className={styles.label}>
-        <span className={styles.version}>
+        <span className={styles.version} dir="ltr">
           {packageName} {version}
         </span>
-        <span className={styles.place} title={place}>
+        <span className={styles.place} dir="ltr" title={place}>
           {place}
         </span>
       </div>
-      <div className={styles.track} aria-hidden>
+      <div className={styles.track} dir="ltr" aria-hidden>
         <div
           className={styles.bar}
           data-open-start={stay.startIsUpperBound || undefined}
@@ -39,8 +41,8 @@ export function TimelineRow({ exposure, domain, time }: TimelineRowProps) {
         </div>
       </div>
       <div className={styles.state}>
-        <span className={styles.stateName}>{STATE_LABELS[state]}</span>
-        <span className={styles.duration}>{describeDuration(exposure)}</span>
+        <span className={styles.stateName}>{copy.t(`timeline.state.${state}`)}</span>
+        <span className={styles.duration}>{describeDuration(exposure, copy)}</span>
       </div>
     </li>
   );

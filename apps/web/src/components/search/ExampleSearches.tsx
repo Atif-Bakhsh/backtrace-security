@@ -1,42 +1,31 @@
-import Link from 'next/link';
-import { buildSearchHref } from '@/lib/query';
+import { useCopy } from '@/i18n/copy';
+import { Link } from '@/i18n/navigation';
+import type { KnownAttackId } from '@/lib/api/types';
+import { buildSearchHref, type IncidentQuery } from '@/lib/query';
 import styles from './ExampleSearches.module.css';
 
-const EXAMPLES = [
-  {
-    packageName: 'debug',
-    version: '4.4.2',
-    story: 'Published on 8 September 2025 from a hijacked maintainer account.',
-  },
-  {
-    packageName: 'chalk',
-    version: '5.6.1',
-    story: 'Part of the same September 2025 incident.',
-  },
-  {
-    packageName: 'ua-parser-js',
-    version: '0.7.29',
-    story: 'October 2021. Installed a cryptocurrency miner and a password stealer.',
-  },
-  {
-    packageName: 'flatmap-stream',
-    version: '0.1.1',
-    story: 'Autumn 2018. Reached projects through event-stream.',
-  },
+const EXAMPLES: (IncidentQuery & { attack: KnownAttackId })[] = [
+  { attack: 'debug-chalk-2025', packageName: 'debug', version: '4.4.2' },
+  { attack: 'ua-parser-js-2021', packageName: 'ua-parser-js', version: '0.7.29' },
+  { attack: 'flatmap-stream-2018', packageName: 'flatmap-stream', version: '0.1.1' },
+  { attack: 'axios-2026', packageName: 'axios', version: '1.14.1' },
 ];
 
 export function ExampleSearches() {
+  const { t } = useCopy();
   return (
     <section className={styles.section}>
-      <h2 className={styles.heading}>Incidents to try</h2>
+      <h2 className={styles.heading}>{t('search.examples')}</h2>
       <ul>
-        {EXAMPLES.map(({ story, ...query }) => (
-          <li key={query.packageName}>
+        {EXAMPLES.map(({ attack, ...query }) => (
+          <li key={attack}>
             <Link className={styles.example} href={buildSearchHref(query)}>
-              <span className="mono">
-                {query.packageName} {query.version}
+              <span>
+                <bdi className="mono">
+                  {query.packageName} {query.version}
+                </bdi>
               </span>
-              <span className={styles.story}>{story}</span>
+              <span className={styles.story}>{t(`attacks.${attack}.story`)}</span>
             </Link>
           </li>
         ))}

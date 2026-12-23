@@ -1,0 +1,5 @@
+.summary {
+  margin: 16px 0 28px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}

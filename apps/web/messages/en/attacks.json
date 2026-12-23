@@ -1,0 +1,46 @@
+{
+  "axios-2026": {
+    "name": "axios",
+    "story": "Two versions of a very popular HTTP library were published with malware inside a hidden dependency."
+  },
+  "shai-hulud-2025": {
+    "name": "Shai-Hulud worm",
+    "story": "Malware that stole credentials and used them to infect more packages. This checks one of the best known, @ctrl/tinycolor."
+  },
+  "debug-chalk-2025": {
+    "name": "debug and chalk",
+    "story": "A phishing email gave attackers a maintainer's account. The packages redirected crypto payments in the browser."
+  },
+  "nx-2025": {
+    "name": "Nx",
+    "story": "Collected tokens, keys and wallets from developers' machines and published them to public repositories."
+  },
+  "eslint-config-prettier-2025": {
+    "name": "eslint-config-prettier",
+    "story": "A maintainer was phished, and new versions ran malware on Windows machines."
+  },
+  "node-ipc-2022": {
+    "name": "node-ipc",
+    "story": "The maintainer added code that overwrote files, depending on where the computer was."
+  },
+  "colors-2022": {
+    "name": "colors",
+    "story": "The maintainer added an endless loop on purpose, which broke the projects that used it."
+  },
+  "coa-rc-2021": {
+    "name": "coa and rc",
+    "story": "Hijacked accounts published versions that stole passwords."
+  },
+  "ua-parser-js-2021": {
+    "name": "ua-parser-js",
+    "story": "A hijacked account published versions with a cryptocurrency miner and a password stealer."
+  },
+  "flatmap-stream-2018": {
+    "name": "event-stream",
+    "story": "A hidden dependency, flatmap-stream, targeted the Copay bitcoin wallet."
+  },
+  "eslint-scope-2018": {
+    "name": "eslint-scope",
+    "story": "A hijacked account published a version that stole npm login tokens."
+  }
+}

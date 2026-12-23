@@ -1,28 +1,24 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { Link, usePathname } from '@/i18n/navigation';
+import { SECTIONS } from './sections';
 import styles from './SiteHeader.module.css';
 
-const LINKS = [
-  { href: '/search', label: 'Search' },
-  { href: '/repositories', label: 'Repositories' },
-  { href: '/alerts', label: 'Alerts' },
-];
-
 export function SiteNav() {
+  const t = useTranslations('common.nav');
   const pathname = usePathname();
   return (
-    <nav aria-label="Main">
+    <nav className={styles.nav} aria-label={t('label')}>
       <ul className={styles.links}>
-        {LINKS.map(({ href, label }) => (
-          <li key={href}>
+        {SECTIONS.map((section) => (
+          <li key={section}>
             <Link
               className={styles.link}
-              href={href}
-              aria-current={pathname.startsWith(href) ? 'page' : undefined}
+              href={`/${section}`}
+              aria-current={pathname.startsWith(`/${section}`) ? 'page' : undefined}
             >
-              {label}
+              {t(section)}
             </Link>
           </li>
         ))}

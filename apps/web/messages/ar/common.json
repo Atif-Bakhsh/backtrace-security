@@ -1,0 +1,113 @@
+{
+  "tagline": "اعرف هل وصلت حزمة npm مخترقة إلى شيفرتك، ومتى، وعبر أي تغيير، وكم بقيت.",
+  "nav": {
+    "label": "القائمة الرئيسية",
+    "overview": "نظرة عامة",
+    "search": "البحث",
+    "repositories": "المستودعات",
+    "alerts": "التنبيهات",
+    "home": "الصفحة الرئيسية لـ Backtrace"
+  },
+  "footer": {
+    "promise": "يقرأ Backtrace سجل ملفات قفل npm، ولا يثبّت أي حزمة ولا يشغّلها.",
+    "utc": "جميع الأوقات بتوقيت UTC.",
+    "product": "المنتج",
+    "project": "المشروع",
+    "source": "الشيفرة المصدرية",
+    "data": "بيانات الثغرات من OSV"
+  },
+  "utc": "UTC",
+  "never": "لم يحدث بعد",
+  "count": {
+    "repository": "{count, plural, zero {{n} مستودع} one {مستودع واحد} two {مستودعان} few {{n} مستودعات} many {{n} مستودعًا} other {{n} مستودع}}",
+    "lockfile": "{count, plural, zero {{n} ملف قفل} one {ملف قفل واحد} two {ملفا قفل} few {{n} ملفات قفل} many {{n} ملف قفل} other {{n} ملف قفل}}",
+    "version": "{count, plural, zero {{n} نسخة} one {نسخة واحدة} two {نسختان} few {{n} نسخ} many {{n} نسخة} other {{n} نسخة}}",
+    "openFinding": "{count, plural, zero {{n} مشكلة مفتوحة} one {مشكلة مفتوحة واحدة} two {مشكلتان مفتوحتان} few {{n} مشكلات مفتوحة} many {{n} مشكلة مفتوحة} other {{n} مشكلة مفتوحة}}"
+  },
+  "duration": {
+    "underMinute": "أقل من دقيقة",
+    "minute": "{count, plural, zero {{n} دقيقة} one {دقيقة واحدة} two {دقيقتان} few {{n} دقائق} many {{n} دقيقة} other {{n} دقيقة}}",
+    "hour": "{count, plural, zero {{n} ساعة} one {ساعة واحدة} two {ساعتان} few {{n} ساعات} many {{n} ساعة} other {{n} ساعة}}",
+    "day": "{count, plural, zero {{n} يوم} one {يوم واحد} two {يومان} few {{n} أيام} many {{n} يومًا} other {{n} يوم}}",
+    "month": "{count, plural, zero {{n} شهر} one {شهر واحد} two {شهران} few {{n} أشهر} many {{n} شهرًا} other {{n} شهر}}",
+    "year": "{count, plural, zero {{n} سنة} one {سنة واحدة} two {سنتان} few {{n} سنوات} many {{n} سنة} other {{n} سنة}}",
+    "pair": "{large} و{small}",
+    "around": "{duration} تقريبًا",
+    "atLeast": "{duration} على الأقل",
+    "upTo": "{duration} على الأكثر"
+  },
+  "commit": {
+    "pullRequest": "PR #{number}",
+    "commit": "commit {sha}",
+    "by": "بواسطة {author}"
+  },
+  "severity": {
+    "critical": "حرجة",
+    "high": "عالية",
+    "moderate": "متوسطة",
+    "low": "منخفضة",
+    "unknown": "غير معروفة"
+  },
+  "pagination": {
+    "label": "الصفحات",
+    "position": "صفحة {page} من {total}",
+    "previous": "السابق",
+    "next": "التالي"
+  },
+  "notFound": {
+    "title": "لا يوجد شيء في هذا العنوان",
+    "body": "ربما نُقلت الصفحة، أو أُزيل المستودع من Backtrace.",
+    "action": "الانتقال إلى البحث"
+  },
+  "failed": {
+    "title": "تعذّر تحميل هذه الصفحة",
+    "body": "لم يتغيّر أي شيء. حاول مرة أخرى، أو عُد بعد بضع دقائق.",
+    "action": "حاول مرة أخرى"
+  },
+  "errors": {
+    "API_UNAVAILABLE": {
+      "title": "تعذّر الاتصال بخدمة Backtrace",
+      "body": "لم تستجب واجهة Backtrace البرمجية. تأكد من أنها تعمل، ثم حاول مرة أخرى."
+    },
+    "VALIDATION_FAILED": {
+      "title": "لا يمكن تنفيذ هذا الطلب",
+      "body": "جزء من العنوان أو النموذج غير صالح. اسم الحزمة يكون مثل debug أو ⁨@scope/name⁩."
+    },
+    "INVALID_REPOSITORY_URL": {
+      "title": "هذا ليس مستودعًا على GitHub",
+      "body": "أدخل عنوانًا من GitHub، مثل https://github.com/owner/name."
+    },
+    "INVALID_VERSION_RANGE": {
+      "title": "تعذّرت قراءة هذا الإصدار",
+      "body": "أدخل إصدارًا مثل 4.4.2، أو نطاق إصدارات بصيغة npm."
+    },
+    "REPOSITORY_NOT_ACCESSIBLE": {
+      "title": "تعذّرت قراءة هذا المستودع",
+      "body": "لم يتمكن GitHub من إتاحته. تحقق من الاسم ومن أن المستودع عام."
+    },
+    "REPOSITORY_NOT_FOUND": {
+      "title": "المستودع غير موجود",
+      "body": "ربما أُزيل من Backtrace."
+    },
+    "REPOSITORY_LIMIT_REACHED": {
+      "title": "القائمة ممتلئة",
+      "body": "بلغت هذه النسخة من Backtrace الحد الأقصى لعدد المستودعات."
+    },
+    "RATE_LIMITED": {
+      "title": "طلبات كثيرة جدًا",
+      "body": "انتظر دقيقة، ثم حاول مرة أخرى."
+    },
+    "ROUTE_NOT_FOUND": {
+      "title": "غير موجود",
+      "body": "لا يوجد شيء في هذا العنوان."
+    },
+    "SERVICE_UNAVAILABLE": {
+      "title": "Backtrace غير متاح مؤقتًا",
+      "body": "حاول مرة أخرى بعد بضع دقائق."
+    },
+    "INTERNAL_ERROR": {
+      "title": "حدث خطأ ما",
+      "body": "حاول مرة أخرى بعد بضع دقائق."
+    }
+  }
+}

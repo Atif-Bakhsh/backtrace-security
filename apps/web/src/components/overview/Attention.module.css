@@ -1,0 +1,55 @@
+.subheading {
+  margin-bottom: 12px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.finding,
+.repository {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 4px 32px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+.repository {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+.name {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.all {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-decoration-color: var(--line-hover);
+  text-underline-offset: 3px;
+}
+
+.all:hover {
+  text-decoration-color: currentcolor;
+}
+
+.repositories {
+  margin-top: 40px;
+}
+
+@media (width < 760px) {
+  .finding,
+  .repository {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

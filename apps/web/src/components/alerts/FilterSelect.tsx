@@ -1,7 +1,7 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
+import { useRouter } from '@/i18n/navigation';
 import styles from './FindingsFilters.module.css';
 
 type Option = { value: string; label: string; href: string };
