@@ -5,6 +5,7 @@ export type Verdict = 'exposed' | 'previously_exposed' | 'no_match';
 export type CoverageGapReason =
   | 'not_indexed'
   | 'failed'
+  | 'update_failed'
   | 'no_lockfile'
   | 'history_truncated'
   | 'latest_snapshot_unreadable'

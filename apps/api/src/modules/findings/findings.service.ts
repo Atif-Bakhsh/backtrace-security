@@ -42,7 +42,7 @@ export class FindingsService {
   }
 
   async summarize(): Promise<FindingsSummaryResponse> {
-    const [counts, latest] = await Promise.all([
+    const [counts, scans] = await Promise.all([
       this.findings
         .createQueryBuilder('finding')
         .innerJoin('finding.advisory', 'advisory')
@@ -56,7 +56,9 @@ export class FindingsService {
       this.repositories
         .createQueryBuilder('repository')
         .select('min(repository.lastScannedAt)', 'lastScannedAt')
-        .getRawOne<{ lastScannedAt: Date | null }>(),
+        .addSelect('count(*) FILTER (WHERE repository.lastScannedAt IS NULL)::int', 'unscanned')
+        .where('repository.indexedAt IS NOT NULL')
+        .getRawOne<{ lastScannedAt: Date | null; unscanned: number }>(),
     ]);
 
     const open = { critical: 0, high: 0, moderate: 0, low: 0, unknown: 0, malware: 0, total: 0 };
@@ -65,6 +67,10 @@ export class FindingsService {
       open.malware += malware;
       open.total += count;
     }
-    return { open, lastScannedAt: latest?.lastScannedAt?.toISOString() ?? null };
+    return {
+      open,
+      lastScannedAt: scans?.lastScannedAt?.toISOString() ?? null,
+      unscannedRepositoryCount: scans?.unscanned ?? 0,
+    };
   }
 }

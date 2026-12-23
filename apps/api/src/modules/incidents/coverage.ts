@@ -22,8 +22,11 @@ export function describeCoverage(repositories: RepositoryEntity[]): Coverage {
 
 function gapReasons(repository: RepositoryEntity): CoverageGapReason[] {
   const reasons: CoverageGapReason[] = [];
-  if (repository.status === 'failed') reasons.push('failed');
-  else if (!repository.indexedAt) reasons.push('not_indexed');
+  // A failed update keeps the history that was read before it.
+  if (repository.status === 'failed') {
+    reasons.push(repository.indexedAt ? 'update_failed' : 'failed');
+  }
+  if (repository.status !== 'failed' && !repository.indexedAt) reasons.push('not_indexed');
 
   if (repository.indexedAt && repository.lockfileCount === 0) reasons.push('no_lockfile');
   if (repository.historyTruncated) reasons.push('history_truncated');
