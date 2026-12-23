@@ -63,7 +63,7 @@
 
 .steps ol {
   margin-top: 10px;
-  padding-left: 20px;
+  padding-inline-start: 20px;
   list-style: decimal;
 }
 

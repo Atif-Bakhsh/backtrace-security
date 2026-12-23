@@ -1,0 +1,29 @@
+{
+  "previous": "Previous change",
+  "next": "Next change",
+  "slider": "Moment in time",
+  "value": "{moment}: {statement}",
+  "hint": "Drag the line to rewind.",
+  "showAll": "Show all rows ({n})",
+  "showFewer": "Show fewer rows",
+  "day": "{day}, UTC",
+  "range": "{from} to {to}, UTC",
+  "state": {
+    "unread": "Not read",
+    "before": "Not yet",
+    "present": "Present",
+    "removed": "Removed"
+  },
+  "moment": {
+    "present": "{version} was present in {repositories}",
+    "morePresent": "{count, plural, one {{n} more version was present} other {{n} more versions were present}}",
+    "clauseSeparator": "; ",
+    "nameSeparator": ", ",
+    "moreRepositories": "{names} and {count, plural, one {{n} more} other {{n} more}}",
+    "unread": "this is before the earliest commit that was read.",
+    "versionAbsent": "{version} was not present in {repository}.",
+    "versionAbsentEverywhere": "{version} was not present in any of these repositories.",
+    "allAbsent": "none of these versions was present in {repository}.",
+    "allAbsentEverywhere": "none of these versions was present in any of these repositories."
+  }
+}

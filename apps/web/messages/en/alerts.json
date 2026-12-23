@@ -1,0 +1,50 @@
+{
+  "title": "Alerts",
+  "intro": "Once a day, Backtrace checks the versions in each current lockfile against the OSV advisory database.",
+  "notScanned": {
+    "title": "Nothing scanned yet",
+    "body": "Run a scan to check the versions in each lockfile now."
+  },
+  "empty": {
+    "title": "No findings match these filters",
+    "body": "This reflects advisories known at the last scan. It is not proof of safety."
+  },
+  "overview": {
+    "label": "Open findings by severity",
+    "total": "{findings}, {count, plural, =0 {none reported as malware} other {{n} reported as malware}}.",
+    "scannedAt": "Scan results are from <date>{when}</date> or later.",
+    "neverScanned": "No scan has finished yet.",
+    "unscanned": "{count, plural, one {{n} repository has not been scanned yet.} other {{n} repositories have not been scanned yet.}}"
+  },
+  "status": {
+    "open": "Open",
+    "resolved": "Resolved"
+  },
+  "filters": {
+    "status": "Status",
+    "open": "Open",
+    "resolved": "Resolved",
+    "all": "All",
+    "severity": "Severity",
+    "repository": "Repository",
+    "any": "Any"
+  },
+  "table": {
+    "caption": "Findings. Each package links to its timeline in search.",
+    "package": "Package",
+    "severity": "Severity",
+    "repository": "Repository",
+    "firstDetected": "First detected",
+    "status": "Status",
+    "malware": "Malware.",
+    "fixedIn": "Fixed in <version>{fixedVersion}</version>",
+    "noFix": "No fixed version listed"
+  },
+  "scan": {
+    "run": "Run scan now",
+    "running": "Scanning",
+    "checking": "Checking current lockfiles against OSV.",
+    "finished": "Scan finished.",
+    "slow": "The scan is taking longer than usual. Reload this page later."
+  }
+}

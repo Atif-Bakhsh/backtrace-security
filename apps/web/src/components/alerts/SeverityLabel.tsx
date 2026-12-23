@@ -1,18 +1,12 @@
+import { useCopy } from '@/i18n/copy';
 import type { Severity } from '@/lib/api/types';
 import styles from './SeverityLabel.module.css';
 
 const LEVELS: Record<Severity, number> = { critical: 4, high: 3, moderate: 2, low: 1, unknown: 0 };
 const BARS = [1, 2, 3, 4];
 
-export const SEVERITY_LABELS: Record<Severity, string> = {
-  critical: 'Critical',
-  high: 'High',
-  moderate: 'Moderate',
-  low: 'Low',
-  unknown: 'Unknown',
-};
-
 export function SeverityLabel({ severity }: { severity: Severity }) {
+  const { t } = useCopy();
   return (
     <span className={styles.severity}>
       <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden>
@@ -28,7 +22,7 @@ export function SeverityLabel({ severity }: { severity: Severity }) {
           />
         ))}
       </svg>
-      {SEVERITY_LABELS[severity]}
+      {t(`common.severity.${severity}`)}
     </span>
   );
 }

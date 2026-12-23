@@ -1,0 +1,12 @@
+.section {
+  margin-top: 56px;
+}
+
+.heading {
+  margin-bottom: 16px;
+  font-size: var(--text-lg);
+}
+
+.notice {
+  margin-top: 32px;
+}

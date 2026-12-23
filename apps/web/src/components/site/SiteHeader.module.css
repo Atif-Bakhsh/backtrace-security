@@ -5,8 +5,8 @@
 .inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: 60px;
+  gap: 0 32px;
+  min-height: 60px;
 }
 
 .home {
@@ -17,25 +17,58 @@
   letter-spacing: -0.01em;
 }
 
+.nav {
+  margin-inline-start: auto;
+}
+
 .links {
   display: flex;
   gap: 28px;
 }
 
-.link {
+.link,
+.language {
   padding: 8px 0;
   color: var(--text-muted);
   font-size: var(--text-sm);
   transition: color 120ms;
 }
 
+.link {
+  display: block;
+}
+
 .link:hover,
-.link[aria-current] {
+.link[aria-current],
+.language:hover {
   color: var(--text);
 }
 
-@media (width < 480px) {
+.language {
+  padding-inline-start: 28px;
+  border-inline-start: 1px solid var(--line-strong);
+  line-height: 1;
+}
+
+/* Four links and a language do not fit beside the name on a phone. */
+@media (width < 640px) {
+  .inner {
+    flex-wrap: wrap;
+    padding-block: 12px 4px;
+  }
+
+  .nav {
+    order: 1;
+    width: 100%;
+  }
+
   .links {
-    gap: 16px;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .language {
+    margin-inline-start: auto;
+    border: 0;
   }
 }

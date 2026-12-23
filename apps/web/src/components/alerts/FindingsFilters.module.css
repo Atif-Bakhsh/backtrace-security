@@ -11,7 +11,7 @@
 .statuses {
   display: flex;
   gap: 4px;
-  margin-left: -12px;
+  margin-inline-start: -12px;
 }
 
 .status {

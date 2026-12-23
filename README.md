@@ -4,7 +4,11 @@
 
 When a package is hijacked, scanners tell you about the code you have today. They cannot tell you about the version you merged on Monday and replaced on Wednesday. Git remembers. Backtrace reads every past version of `package-lock.json` on the default branch and makes that history searchable.
 
-![Search result showing when debug 4.4.2 was present](docs/images/search.jpg)
+![Overview listing well-known npm attacks and which repositories each one reached](docs/images/overview.jpg)
+
+The whole app is in English and Arabic:
+
+![Arabic search result showing when debug 4.4.2 was present](docs/images/search-arabic.jpg)
 
 ## Try it
 
@@ -66,10 +70,10 @@ Public repositories and npm's `package-lock.json` only. There are no user accoun
 | Path | Contents |
 | --- | --- |
 | [`apps/api/src/modules/history`](apps/api/src/modules/history) | Git reader, lockfile parser, interval tracking |
-| [`apps/api/src/modules/incidents`](apps/api/src/modules/incidents) | Incident search |
+| [`apps/api/src/modules/incidents`](apps/api/src/modules/incidents) | Incident search and known attacks |
 | [`apps/api/src/modules/findings`](apps/api/src/modules/findings) | OSV client and daily scan |
 | [`apps/api/src/modules/refresh`](apps/api/src/modules/refresh) | Queue, worker and schedule |
-| [`apps/web`](apps/web) | Next.js front end |
+| [`apps/web`](apps/web) | Next.js front end, with its text in [`messages`](apps/web/messages) |
 | [`SPEC.md`](SPEC.md) | Scope, rules and API contract |
 
 ```bash

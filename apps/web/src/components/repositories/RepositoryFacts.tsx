@@ -1,63 +1,57 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
+import { useCopy } from '@/i18n/copy';
 import type { Repository } from '@/lib/api/types';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { OpenFindings } from './OpenFindings';
 import { RepositoryStatusText } from './RepositoryStatusText';
 import styles from './RepositoryFacts.module.css';
 
-const formatOptionalDate = (date: string | null) => (date ? formatDateTime(date) : 'Never');
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className={styles.fact}>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+function DateFact({ label, date }: { label: string; date: string | null }) {
+  const { t, locale } = useCopy();
+  return (
+    <Fact label={label}>
+      <span className="mono">{date ? formatDateTime(date, locale) : t('common.never')}</span>
+    </Fact>
+  );
+}
 
 export function RepositoryFacts({ repository }: { repository: Repository }) {
-  const { id, openFindingCount } = repository;
-  const facts: [label: string, value: ReactNode][] = [
-    ['Status', <RepositoryStatusText key="status" repository={repository} />],
-    [
-      'Default branch',
-      <span key="branch" className="mono">
-        {repository.defaultBranch ?? 'Not known yet'}
-      </span>,
-    ],
-    ['Lockfiles', repository.lockfileCount],
-    ['Lockfile versions read', repository.snapshotCount.toLocaleString('en-US')],
-    [
-      'Open findings',
-      openFindingCount > 0 ? (
-        <Link key="findings" className={styles.link} href={`/alerts?repositoryId=${id}`}>
-          <OpenFindings repository={repository} />
-        </Link>
-      ) : (
-        <OpenFindings key="findings" repository={repository} />
-      ),
-    ],
-    [
-      'Last indexed',
-      <span key="indexed" className="mono">
-        {formatOptionalDate(repository.indexedAt)}
-      </span>,
-    ],
-    [
-      'History checked',
-      <span key="checked" className="mono">
-        {formatOptionalDate(repository.checkedAt)}
-      </span>,
-    ],
-    [
-      'Last scanned',
-      <span key="scanned" className="mono">
-        {formatOptionalDate(repository.lastScannedAt)}
-      </span>,
-    ],
-  ];
+  const { t } = useCopy();
+  const { id, defaultBranch, openFindingCount, lastScannedAt } = repository;
 
   return (
     <dl className={styles.facts}>
-      {facts.map(([label, value]) => (
-        <div key={label} className={styles.fact}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
+      <Fact label={t('repositories.detail.facts.status')}>
+        <RepositoryStatusText repository={repository} />
+      </Fact>
+      <Fact label={t('repositories.detail.facts.defaultBranch')}>
+        {defaultBranch ? (
+          <bdi className="mono">{defaultBranch}</bdi>
+        ) : (
+          t('repositories.detail.facts.unknownBranch')
+        )}
+      </Fact>
+      <Fact label={t('repositories.detail.facts.lockfiles')}>
+        {formatNumber(repository.lockfileCount)}
+      </Fact>
+      <Fact label={t('repositories.detail.facts.versions')}>
+        {formatNumber(repository.snapshotCount)}
+      </Fact>
+      <Fact label={t('repositories.detail.facts.findings')}>
+        <OpenFindings repositoryId={id} count={openFindingCount} lastScannedAt={lastScannedAt} />
+      </Fact>
+      <DateFact label={t('repositories.detail.facts.indexed')} date={repository.indexedAt} />
+      <DateFact label={t('repositories.detail.facts.checked')} date={repository.checkedAt} />
+      <DateFact label={t('repositories.detail.facts.scanned')} date={lastScannedAt} />
     </dl>
   );
 }

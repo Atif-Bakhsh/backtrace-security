@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import { CommitLabel } from '@/components/ui/CommitLabel';
-import type { DependencyChange } from '@/lib/api/types';
+import { useCopy } from '@/i18n/copy';
+import { Link } from '@/i18n/navigation';
+import type { DependencyChange, PackageVersion } from '@/lib/api/types';
+import { isolate } from '@/lib/bidi';
 import { summarizeChange } from '@/lib/changes';
-import { formatDate, formatTime, pluralize } from '@/lib/format';
+import { formatDate, formatNumber, formatTime } from '@/lib/format';
 import { buildSearchHref } from '@/lib/query';
 import styles from './ChangeList.module.css';
 
@@ -12,6 +14,7 @@ const VISIBLE_VERSIONS = 6;
 type VersionListProps = { label: string; children: ReactNode[] };
 
 function VersionList({ label, children }: VersionListProps) {
+  const { t } = useCopy();
   if (children.length === 0) return null;
   const hidden = children.slice(VISIBLE_VERSIONS);
   return (
@@ -21,7 +24,9 @@ function VersionList({ label, children }: VersionListProps) {
         <ul>{children.slice(0, VISIBLE_VERSIONS)}</ul>
         {hidden.length > 0 && (
           <details>
-            <summary className={styles.more}>{hidden.length} more</summary>
+            <summary className={styles.more}>
+              {t('repositories.changes.more', { n: formatNumber(hidden.length) })}
+            </summary>
             <ul>{hidden}</ul>
           </details>
         )}
@@ -30,7 +35,7 @@ function VersionList({ label, children }: VersionListProps) {
   );
 }
 
-function VersionLink({ packageName, version }: { packageName: string; version: string }) {
+function VersionLink({ packageName, version }: PackageVersion) {
   return (
     <Link className={styles.version} href={buildSearchHref({ packageName, version })}>
       {version}
@@ -38,7 +43,18 @@ function VersionLink({ packageName, version }: { packageName: string; version: s
   );
 }
 
+function VersionItem({ packageName, version }: PackageVersion) {
+  return (
+    <li>
+      <bdi>
+        {packageName} <VersionLink packageName={packageName} version={version} />
+      </bdi>
+    </li>
+  );
+}
+
 function ChangeItem({ change }: { change: DependencyChange }) {
+  const { t, locale } = useCopy();
   const { commit } = change;
   const { updated, added, removed, unlistedCount } = summarizeChange(change);
   const isEmpty = change.addedCount + change.removedCount === 0;
@@ -47,46 +63,52 @@ function ChangeItem({ change }: { change: DependencyChange }) {
     <li className={styles.change}>
       <div className={styles.when}>
         <time dateTime={commit.committedAt}>
-          {formatDate(commit.committedAt)}
+          {formatDate(commit.committedAt, locale)}
           <span className={styles.time}>{formatTime(commit.committedAt)}</span>
         </time>
       </div>
       <div className={styles.commit}>
-        <h3 className={styles.subject}>{commit.subject}</h3>
+        <h3 className={styles.subject}>
+          <bdi>{commit.subject}</bdi>
+        </h3>
         <p className="muted">
-          <CommitLabel commit={commit} /> by {commit.authorName}
+          <CommitLabel commit={commit} />{' '}
+          {t('common.commit.by', { author: isolate(commit.authorName, locale) })}
         </p>
       </div>
       <div>
-        <VersionList label="Updated">
+        <VersionList label={t('repositories.changes.updated')}>
           {updated.map(({ packageName, from, to }) => (
             <li key={packageName}>
-              {packageName} <VersionLink packageName={packageName} version={from} />
-              <span aria-label="to"> → </span>
-              <VersionLink packageName={packageName} version={to} />
+              <bdi dir="ltr">
+                {packageName} <VersionLink packageName={packageName} version={from} />
+                <span role="img" aria-label={t('repositories.changes.to')}>
+                  {' → '}
+                </span>
+                <VersionLink packageName={packageName} version={to} />
+              </bdi>
             </li>
           ))}
         </VersionList>
-        <VersionList label="Added">
+        <VersionList label={t('repositories.changes.added')}>
           {added.map((item) => (
-            <li key={`${item.packageName}@${item.version}`}>
-              {item.packageName} <VersionLink {...item} />
-            </li>
+            <VersionItem key={`${item.packageName}@${item.version}`} {...item} />
           ))}
         </VersionList>
-        <VersionList label="Removed">
+        <VersionList label={t('repositories.changes.removed')}>
           {removed.map((item) => (
-            <li key={`${item.packageName}@${item.version}`}>
-              {item.packageName} <VersionLink {...item} />
-            </li>
+            <VersionItem key={`${item.packageName}@${item.version}`} {...item} />
           ))}
         </VersionList>
         {unlistedCount > 0 && (
           <p className="muted">
-            {pluralize(unlistedCount, 'more package version')} changed in this commit.
+            {t('repositories.changes.unlisted', {
+              count: unlistedCount,
+              n: formatNumber(unlistedCount),
+            })}
           </p>
         )}
-        {isEmpty && <p className="muted">No package versions changed.</p>}
+        {isEmpty && <p className="muted">{t('repositories.changes.none')}</p>}
       </div>
     </li>
   );

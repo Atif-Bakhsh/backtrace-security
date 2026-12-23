@@ -7,6 +7,11 @@
   font-size: var(--text-sm);
 }
 
+.change:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
 .when {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
@@ -75,6 +80,6 @@
 
   .time {
     display: inline;
-    margin-left: 10px;
+    margin-inline-start: 10px;
   }
 }

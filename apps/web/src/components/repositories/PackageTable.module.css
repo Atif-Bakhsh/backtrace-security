@@ -1,0 +1,20 @@
+.package {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.package:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.secondary {
+  display: block;
+  color: var(--text-muted);
+}
+
+.path {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}

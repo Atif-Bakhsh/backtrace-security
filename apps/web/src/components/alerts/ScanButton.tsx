@@ -3,6 +3,8 @@
 import { useEffect, useState, useTransition } from 'react';
 import { AutoRefresh } from '@/components/ui/AutoRefresh';
 import { Button } from '@/components/ui/Button';
+import { useCopy, type Copy } from '@/i18n/copy';
+import type { ApiError } from '@/lib/api/client';
 import { startScanAction } from '@/lib/actions';
 import styles from './ScanButton.module.css';
 
@@ -12,23 +14,25 @@ type ScanState =
   | { name: 'idle' }
   | { name: 'started'; previousScan: string | null }
   | { name: 'timed_out' }
-  | { name: 'failed'; message: string };
+  | { name: 'failed'; code: ApiError['code'] };
 
-function getMessage(state: ScanState, isRunning: boolean): string {
+function getMessage(state: ScanState, isRunning: boolean, { t }: Copy): string {
   switch (state.name) {
     case 'idle':
       return '';
     case 'started':
-      return isRunning ? 'Checking current lockfiles against OSV.' : 'Scan finished.';
+      return t(`alerts.scan.${isRunning ? 'checking' : 'finished'}`);
     case 'timed_out':
-      return 'The scan is taking longer than usual. Reload this page later.';
+      return t('alerts.scan.slow');
     case 'failed':
-      return state.message;
+      return t(`common.errors.${state.code}.body`);
   }
 }
 
 /** The API answers before the scan ends, so completion shows up as a newer `lastScannedAt`. */
 export function ScanButton({ lastScannedAt }: { lastScannedAt: string | null }) {
+  const copy = useCopy();
+  const { t } = copy;
   const [state, setState] = useState<ScanState>({ name: 'idle' });
   const [isStarting, startTransition] = useTransition();
   const isRunning = state.name === 'started' && state.previousScan === lastScannedAt;
@@ -45,7 +49,7 @@ export function ScanButton({ lastScannedAt }: { lastScannedAt: string | null }) 
       setState(
         result.ok
           ? { name: 'started', previousScan: lastScannedAt }
-          : { name: 'failed', message: result.message },
+          : { name: 'failed', code: result.code },
       );
     });
   }
@@ -53,10 +57,10 @@ export function ScanButton({ lastScannedAt }: { lastScannedAt: string | null }) 
   return (
     <div className={styles.scan}>
       <Button disabled={isStarting || isRunning} onClick={handleClick}>
-        {isStarting || isRunning ? 'Scanning' : 'Run scan now'}
+        {isStarting || isRunning ? t('alerts.scan.running') : t('alerts.scan.run')}
       </Button>
       <p className={styles.message} role="status">
-        {getMessage(state, isRunning)}
+        {getMessage(state, isRunning, copy)}
       </p>
       {isRunning && <AutoRefresh />}
     </div>

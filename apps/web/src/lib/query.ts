@@ -1,3 +1,5 @@
+import type { Page } from '@/lib/api/types';
+
 export type SearchParams = Record<string, string | string[] | undefined>;
 
 export type IncidentQuery = { packageName: string; version: string };
@@ -19,7 +21,15 @@ export function buildSearchHref({ packageName, version }: IncidentQuery): string
   return `/search?${query}`;
 }
 
+/** The last page number the API accepts. */
+const MAX_PAGE = 10_000;
+
 export function parsePage(value: string | string[] | undefined): number {
   const page = Number(firstValue(value));
-  return Number.isSafeInteger(page) && page > 0 ? page : 1;
+  return Number.isSafeInteger(page) && page > 0 ? Math.min(page, MAX_PAGE) : 1;
+}
+
+/** A page that no longer exists, such as an old link after the list became shorter. */
+export function isPastEnd({ page, totalPages }: Page<unknown>['meta']): boolean {
+  return totalPages > 0 && page > totalPages;
 }

@@ -1,29 +1,33 @@
 import 'server-only';
 import { headers } from 'next/headers';
-import type {
-  ApiErrorCode,
-  DependencyChange,
-  Finding,
-  FindingsQuery,
-  FindingsSummary,
-  IncidentSearchResult,
-  Page,
-  Repository,
-  ScanRequest,
+import {
+  API_ERROR_CODES,
+  type ApiErrorCode,
+  type DependencyChange,
+  type Finding,
+  type FindingsQuery,
+  type FindingsSummary,
+  type IncidentSearchResult,
+  type KnownAttacks,
+  type Page,
+  type PackagesQuery,
+  type PresentPackage,
+  type Repository,
+  type ScanRequest,
 } from './types';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3001/api/v1';
 const TIMEOUT_MS = 10_000;
 
-export type ApiError = { code: ApiErrorCode | 'API_UNAVAILABLE'; message: string };
+/** Only the code is used: pages have their own words for it, in both languages. */
+export type ApiError = { code: ApiErrorCode | 'API_UNAVAILABLE' };
 /** `receivedAt` gives a page one server-side "now" to render from. */
 export type ApiResult<T> =
   { ok: true; data: T; receivedAt: number } | { ok: false; error: ApiError };
 
-const UNAVAILABLE: ApiError = {
-  code: 'API_UNAVAILABLE',
-  message: 'The Backtrace API did not respond. Check that it is running, then try again.',
-};
+const UNAVAILABLE: ApiError = { code: 'API_UNAVAILABLE' };
+
+const ERROR_CODES = new Set<string>(API_ERROR_CODES);
 
 function isApiError(body: unknown): body is ApiError {
   return (
@@ -31,8 +35,7 @@ function isApiError(body: unknown): body is ApiError {
     body !== null &&
     'code' in body &&
     typeof body.code === 'string' &&
-    'message' in body &&
-    typeof body.message === 'string'
+    ERROR_CODES.has(body.code)
   );
 }
 
@@ -104,4 +107,18 @@ export function getFindingsSummary() {
 
 export function startScan() {
   return request<ScanRequest>('/scans', { method: 'POST' });
+}
+
+export function listKnownAttacks() {
+  return request<KnownAttacks>('/incidents/known');
+}
+
+export function listPackages(repositoryId: string, query: PackagesQuery) {
+  return request<Page<PresentPackage>>(
+    `/repositories/${encodeURIComponent(repositoryId)}/packages?${toQueryString(query)}`,
+  );
+}
+
+export function suggestPackages(prefix: string) {
+  return request<{ items: string[] }>(`/packages?${toQueryString({ prefix })}`);
 }

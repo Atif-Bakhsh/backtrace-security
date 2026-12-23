@@ -1,0 +1,45 @@
+{
+  "title": "Overview",
+  "headline": {
+    "present": "{count, plural, one {Compromised versions from a known attack are still in your lockfiles} other {Compromised versions from {n} known attacks are still in your lockfiles}}",
+    "past": "{count, plural, one {No known attack is in your lockfiles now, but one reached them before} other {No known attack is in your lockfiles now, but {n} reached them before}}",
+    "none": "None of the {n} known attacks we check was found in your lockfile history",
+    "nothingSearched": "No repository has been searched yet"
+  },
+  "coverage": {
+    "all": "{count, plural, one {The only repository was searched.} other {All {n} repositories were searched.}}",
+    "some": "Searched {searched} of {n} repositories.",
+    "waiting": "Reading a history for the first time can take a few minutes.",
+    "gaps": "{count, plural, one {{n} repository has gaps in its history.} other {{n} repositories have gaps in their history.}}",
+    "noGaps": "No gaps in the history are known.",
+    "notProof": "Only the attacks listed here were checked, so this is not proof of safety."
+  },
+  "empty": {
+    "title": "No repositories yet",
+    "body": "Add a public GitHub repository, and Backtrace will read its lockfile history and check it for known attacks.",
+    "action": "Add a repository"
+  },
+  "figures": {
+    "label": "Totals",
+    "repositories": "Repositories",
+    "versions": "Lockfile versions read",
+    "openFindings": "Open findings",
+    "critical": "Critical findings",
+    "unavailable": "Not available"
+  },
+  "attacks": {
+    "heading": "Known attacks",
+    "exposed": "Still present",
+    "previously_exposed": "Reached, then removed",
+    "no_match": "Not found",
+    "sinceRemoved": "(removed)"
+  },
+  "attention": {
+    "heading": "Needs attention",
+    "findings": "Most severe open findings",
+    "allFindings": "View all open findings ({n})",
+    "noFindings": "No open findings are recorded. This reflects advisories known at the last scan.",
+    "notScanned": "No scan has finished yet.",
+    "repositories": "Repositories with an incomplete history"
+  }
+}

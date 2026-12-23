@@ -98,6 +98,21 @@ select {
   font-size: 0.93em;
 }
 
+/* Versions, names and paths keep their own reading order inside an Arabic sentence. */
+.mono,
+bdi {
+  unicode-bidi: isolate;
+}
+
+/* Letter spacing pulls joined Arabic letters apart, and its marks need taller lines. */
+:lang(ar) {
+  letter-spacing: 0 !important;
+}
+
+:lang(ar) :is(h1, h2, h3) {
+  line-height: 1.4;
+}
+
 .fileName {
   white-space: nowrap;
 }

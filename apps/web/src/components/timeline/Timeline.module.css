@@ -44,6 +44,11 @@
   gap: 6px;
 }
 
+/* Time runs left to right in both languages, so "previous" stays on the left. */
+.controls:dir(rtl) {
+  flex-direction: row-reverse;
+}
+
 .controls > button {
   width: 36px;
   padding: 0;
@@ -71,8 +76,9 @@
 .label {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   min-width: 0;
-  padding-right: 20px;
+  padding-inline-end: 20px;
 }
 
 .version {
@@ -82,6 +88,7 @@
 }
 
 .place {
+  max-width: 100%;
   overflow: hidden;
   color: var(--text-muted);
   font-family: var(--font-mono);
@@ -144,7 +151,7 @@
 .state {
   display: flex;
   flex-direction: column;
-  padding-left: 20px;
+  padding-inline-start: 20px;
   font-size: var(--text-sm);
 }
 
@@ -162,9 +169,11 @@
   font-size: var(--text-xs);
 }
 
+/* Follows the page direction to stay over the tracks. What it holds is placed from the left. */
 .plot {
   position: absolute;
-  inset: 0 calc(var(--state-width) + 24px) 0 calc(var(--label-width) + 24px);
+  inset-block: 0;
+  inset-inline: calc(var(--label-width) + 24px) calc(var(--state-width) + 24px);
 }
 
 .tick {
@@ -277,7 +286,7 @@
   .controls {
     position: absolute;
     top: 14px;
-    right: 16px;
+    inset-inline-end: 16px;
   }
 
   .moment {
@@ -307,7 +316,7 @@
   }
 
   .label {
-    padding-right: 0;
+    padding-inline-end: 0;
   }
 
   .track {
@@ -316,8 +325,8 @@
   }
 
   .state {
-    padding-left: 0;
-    text-align: right;
+    padding-inline-start: 0;
+    text-align: end;
   }
 
   /* Labels sit above their track here, so the lines pass behind the text. */

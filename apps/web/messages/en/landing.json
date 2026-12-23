@@ -1,0 +1,61 @@
+{
+  "headline": "Know if a compromised package reached your code.",
+  "lead": "Backtrace searches every past version of your npm lockfiles and names the pull request that brought a package in, the date it left, and how long it stayed.",
+  "incident": {
+    "date": "8 September 2025",
+    "body": "Malicious versions of <code>debug</code> and <code>chalk</code> were published to npm from a hijacked maintainer account. Two sample repositories picked them up. A scanner that looks at today's code finds neither."
+  },
+  "attacks": {
+    "heading": "Known attacks, already checked",
+    "body": "Backtrace keeps a short list of documented npm attacks and compares each one with every repository it has read.",
+    "all": "See all {n} attacks"
+  },
+  "how": {
+    "heading": "How it works",
+    "history": {
+      "title": "It reads history, not just the current files",
+      "body": "Git keeps every version of <file>package-lock.json</file>. Backtrace lists the commits that changed one and downloads only those file versions, oldest first."
+    },
+    "stays": {
+      "title": "It stores stays, not snapshots",
+      "body": "A lockfile with 1,000 packages that changed 500 times would fill 500,000 rows, most of them repeats. Backtrace keeps one row for each stay: the commit that introduced a version and the commit that removed it."
+    },
+    "answer": {
+      "title": "It answers with a change, not a score",
+      "body": "A search looks up the package and version across all repositories and returns the pull request, author, dates and duration. Once a day, the versions present now are also checked against the OSV advisory database."
+    }
+  },
+  "table": {
+    "caption": "Rows stored for <code>debug</code> in <code>demo/storefront</code>",
+    "version": "Version",
+    "introduced": "Introduced",
+    "removed": "Removed",
+    "present": "still present"
+  },
+  "limits": {
+    "heading": "What this can and cannot tell you",
+    "can": {
+      "title": "It can tell you",
+      "where": "Which repositories had a package version on their default branch.",
+      "when": "When it arrived, through which change, and when it left.",
+      "origin": "Which direct dependency brought it in, when the lockfile records it.",
+      "gaps": "Which repositories were not fully read, and why."
+    },
+    "cannot": {
+      "title": "It cannot tell you",
+      "breached": "That you were breached. A lockfile shows a version was specified, not that it was installed or ran.",
+      "safe": "That you are safe. No match only covers the history that was searched.",
+      "elsewhere": "What happened on other branches, or on machines that ignored the lockfile."
+    }
+  },
+  "access": {
+    "heading": "What it needs access to",
+    "body": "A public GitHub repository URL. There is no token to create and nothing to install. Access is read-only, lockfiles are parsed as data, and no package is ever downloaded or run."
+  },
+  "start": {
+    "heading": "Check a repository of your own",
+    "body": "The overview shows what is present now and which known attacks reached the repositories already here. Add a public repository and Backtrace reads up to 1,500 of its newest commits, then includes it in every search and in the daily check for new advisories.",
+    "overview": "Open the overview",
+    "add": "Add a repository"
+  }
+}

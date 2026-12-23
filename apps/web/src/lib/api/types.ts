@@ -1,3 +1,5 @@
+import type { Messages } from '@/i18n/messages';
+
 export type Page<T> = {
   items: T[];
   meta: { page: number; limit: number; total: number; totalPages: number };
@@ -24,6 +26,7 @@ export type Repository = {
   indexedAt: string | null;
   checkedAt: string | null;
   lastScannedAt: string | null;
+  latestSnapshotUnreadable: boolean;
   createdAt: string;
 };
 
@@ -54,6 +57,7 @@ export type Verdict = 'exposed' | 'previously_exposed' | 'no_match';
 export type CoverageGapReason =
   | 'not_indexed'
   | 'failed'
+  | 'update_failed'
   | 'no_lockfile'
   | 'history_truncated'
   | 'snapshots_skipped'
@@ -120,6 +124,7 @@ export type Finding = {
 export type FindingsSummary = {
   open: Record<Severity, number> & { malware: number; total: number };
   lastScannedAt: string | null;
+  unscannedRepositoryCount: number;
 };
 
 export type FindingsQuery = {
@@ -134,14 +139,42 @@ export type FindingsQuery = {
 
 export type ScanRequest = { status: 'queued' };
 
-export type ApiErrorCode =
-  | 'VALIDATION_FAILED'
-  | 'INVALID_REPOSITORY_URL'
-  | 'INVALID_VERSION_RANGE'
-  | 'REPOSITORY_NOT_ACCESSIBLE'
-  | 'REPOSITORY_NOT_FOUND'
-  | 'REPOSITORY_LIMIT_REACHED'
-  | 'RATE_LIMITED'
-  | 'ROUTE_NOT_FOUND'
-  | 'SERVICE_UNAVAILABLE'
-  | 'INTERNAL_ERROR';
+export type KnownAttackId = keyof Messages['attacks'];
+
+export type KnownAttack = {
+  id: KnownAttackId;
+  occurredOn: string;
+  advisoryId: string;
+  advisoryUrl: string;
+  packages: { name: string; versions: string[] }[];
+  verdict: Verdict;
+  exposures: Exposure[];
+};
+
+export type KnownAttacks = { items: KnownAttack[]; coverage: Coverage };
+
+export type PresentPackage = PackageVersion & {
+  id: string;
+  lockfilePath: string;
+  isDirect: boolean | null;
+  isDevOnly: boolean;
+  introduced: CommitRef;
+  introducedOnOrBefore: boolean;
+  openFindingCount: number;
+};
+
+export type PackagesQuery = { page: number; limit: number; search?: string };
+
+export const API_ERROR_CODES = [
+  'VALIDATION_FAILED',
+  'INVALID_REPOSITORY_URL',
+  'INVALID_VERSION_RANGE',
+  'REPOSITORY_NOT_ACCESSIBLE',
+  'REPOSITORY_NOT_FOUND',
+  'REPOSITORY_LIMIT_REACHED',
+  'RATE_LIMITED',
+  'ROUTE_NOT_FOUND',
+  'SERVICE_UNAVAILABLE',
+  'INTERNAL_ERROR',
+] as const;
+export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { ar, en } from '@/lib/test-copy';
 import { describeDomain, getTicks } from './ticks';
 
-const labels = (start: number, end: number) => getTicks({ start, end }).map(({ label }) => label);
+const labels = (start: number, end: number) =>
+  getTicks({ start, end }, 'en').map(({ label }) => label);
 
 describe('getTicks', () => {
   it('uses hours for a single day and names midnight by date', () => {
@@ -34,7 +36,7 @@ describe('getTicks', () => {
 
   it.each([1, 5, 20, 70, 300, 900, 4_000, 9_000])('never crowds a range of %i days', (days) => {
     const start = Date.UTC(2015, 4, 17, 7, 23);
-    const ticks = getTicks({ start, end: start + days * 86_400_000 });
+    const ticks = getTicks({ start, end: start + days * 86_400_000 }, 'en');
     expect(ticks.length).toBeGreaterThanOrEqual(2);
     expect(ticks.length).toBeLessThanOrEqual(8);
     const gaps = ticks.slice(1).map((tick, index) => tick.position - (ticks[index]?.position ?? 0));
@@ -42,9 +44,16 @@ describe('getTicks', () => {
   });
 });
 
+describe('Arabic labels', () => {
+  it('name the month in Arabic with Western digits', () => {
+    const domain = { start: Date.UTC(2025, 0, 10), end: Date.UTC(2025, 2, 20) };
+    expect(getTicks(domain, 'ar').map(({ label }) => label)).toContain('16 يناير');
+  });
+});
+
 describe('labels on a narrow chart', () => {
   const narrow = (start: number, end: number) =>
-    getTicks({ start, end })
+    getTicks({ start, end }, 'en')
       .filter(({ isLabeledWhenNarrow }) => isLabeledWhenNarrow)
       .map(({ label }) => label);
 
@@ -61,9 +70,17 @@ describe('labels on a narrow chart', () => {
 });
 
 describe('describeDomain', () => {
+  const september = (day: number, hour: number) => Date.UTC(2025, 8, day, hour);
+
   it('collapses a range within one day', () => {
-    expect(describeDomain({ start: Date.UTC(2025, 8, 8, 1), end: Date.UTC(2025, 8, 8, 9) })).toBe(
-      '8 Sep 2025, UTC',
-    );
+    const domain = { start: september(8, 1), end: september(8, 9) };
+    expect(describeDomain(domain, en)).toBe('8 Sep 2025, UTC');
+    expect(describeDomain(domain, ar)).toBe('8 سبتمبر 2025، بتوقيت UTC');
+  });
+
+  it('names both ends of a longer range', () => {
+    const domain = { start: september(7, 1), end: september(11, 9) };
+    expect(describeDomain(domain, en)).toBe('7 Sep 2025 to 11 Sep 2025, UTC');
+    expect(describeDomain(domain, ar)).toBe('من 7 سبتمبر 2025 إلى 11 سبتمبر 2025، بتوقيت UTC');
   });
 });
