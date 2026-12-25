@@ -43,6 +43,13 @@ export class GitWorkspace {
     ]);
   }
 
+  async remove(repository: RepositoryEntity): Promise<void> {
+    const gitDir = this.gitDirOf(repository);
+    // A sample repository has a working folder around its .git.
+    const directory = repository.source === 'demo' ? dirname(gitDir) : gitDir;
+    await rm(directory, { recursive: true, force: true });
+  }
+
   /** Asks for all missing blobs in one request. Git would otherwise fetch them one by one. */
   async fetchBlobs(gitDir: string, blobIds: string[]): Promise<void> {
     const local = await this.listObjects(gitDir);

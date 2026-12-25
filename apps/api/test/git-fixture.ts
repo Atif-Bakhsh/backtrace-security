@@ -52,6 +52,12 @@ export class GitFixture {
     return this;
   }
 
+  /** Points a branch at another commit and switches to it. */
+  moveTo(branch: string, sha: string): this {
+    this.git(['switch', '--quiet', '--force-create', branch, sha]);
+    return this;
+  }
+
   merge(branch: string, { at, message }: CommitOptions): string {
     this.git(['switch', '--quiet', 'main']);
     this.git(['merge', '--quiet', '--no-ff', branch, '-m', message], at);

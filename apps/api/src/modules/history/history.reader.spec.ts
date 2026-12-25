@@ -10,10 +10,12 @@ describe('HistoryReader', () => {
   beforeEach(() => (repository = new GitFixture()));
   afterEach(() => repository.destroy());
 
+  const mainLine = { branch: 'main', fullName: 'acme/web' };
   const read = (limits: Partial<HistoryLimits> = {}) =>
     new HistoryReader(new GitClient(10_000), { ...LIMITS, ...limits }).read(
       repository.gitDir,
       'HEAD',
+      { mainLine },
     );
   const at = (day: number) => ({ at: `2025-09-0${day}T00:00:00Z`, message: `Day ${day}` });
 
@@ -45,6 +47,71 @@ describe('HistoryReader', () => {
 
     expect(exposures.find(({ version }) => version === '2.0.0')?.introducedBy).toBe(merge);
     expect(commits.at(-1)?.pullRequestNumber).toBe(9);
+  });
+
+  describe('when someone runs git pull on the default branch and pushes the merge', () => {
+    /** Leaves `main` at a merge whose first parent is local work and second parent is the server. */
+    const pull = (message: string) => {
+      const start = repository.lock({ a: '1.0.0' }).commit(at(1));
+      const bad = repository.lock({ a: '6.6.6' }).commit({ ...at(2), message: 'Update a (#7)' });
+      const fixed = repository.lock({ a: '1.0.1' }).commit(at(3));
+      repository.branch('server').moveTo('main', start);
+      repository.write('README.md', 'Local work').commit(at(4));
+      const merge = repository.merge('server', { at: '2025-09-05T00:00:00Z', message });
+      const last = repository.lock({ a: '1.0.2' }).commit(at(6));
+      return { start, bad, fixed, merge, last };
+    };
+
+    it.each([
+      "Merge branch 'main' of github.com:acme/web",
+      "Merge branch 'main' of https://github.com/Acme/web into main",
+      "Merge remote-tracking branch 'origin/main'",
+    ])('still finds what others had merged: %s', async (message) => {
+      const { start, bad, fixed, last } = pull(message);
+      const { commits, exposures } = await read();
+      expect(exposures.map((e) => [e.version, e.introducedBy, e.removedBy])).toEqual([
+        ['1.0.0', start, bad],
+        ['6.6.6', bad, fixed],
+        ['1.0.1', fixed, last],
+        ['1.0.2', last, null],
+      ]);
+      expect(commits.find(({ sha }) => sha === bad)?.pullRequestNumber).toBe(7);
+      expect((await read({ maxCommits: 2 })).commits.map(({ sha }) => sha)).toEqual([
+        bad,
+        fixed,
+        last,
+      ]);
+    });
+
+    it.each([
+      "Merge branch 'main' of github.com:someone/web",
+      "Merge branch 'main' of github.com:acme/web into feature",
+      'Merge pull request #9 from acme/server',
+    ])('follows the first parent of any other merge: %s', async (message) => {
+      const { start, merge, last } = pull(message);
+      const { exposures } = await read();
+      expect(exposures.map((e) => [e.version, e.introducedBy, e.removedBy])).toEqual([
+        ['1.0.0', start, merge],
+        ['1.0.1', merge, last],
+        ['1.0.2', last, null],
+      ]);
+    });
+  });
+
+  it('does not claim an exact date for the packages of a lockfile that moved', async () => {
+    repository.lock({ a: '1.0.0' }).commit(at(1));
+    const move = repository
+      .remove('package-lock.json')
+      .lock({ a: '1.0.0' }, 'apps/web/package-lock.json')
+      .commit(at(2));
+    repository.lock({ b: '1.0.0' }, 'apps/new/package-lock.json').commit(at(3));
+
+    const { exposures } = await read();
+    expect(exposures.map((e) => [e.lockfilePath, e.introducedOnOrBefore, e.removedBy])).toEqual([
+      ['package-lock.json', false, move],
+      ['apps/web/package-lock.json', true, null],
+      ['apps/new/package-lock.json', false, null],
+    ]);
   });
 
   it('tracks lockfiles separately and ends exposures when one is deleted', async () => {
