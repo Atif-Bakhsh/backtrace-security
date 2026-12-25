@@ -17,6 +17,7 @@ export class RefreshProcessor extends WorkerHost implements OnApplicationBootstr
 
   async onApplicationBootstrap(): Promise<void> {
     await this.queue.scheduleDailyScan();
+    await this.refreshService.refreshOverdue();
   }
 
   async process({ name, data }: Job<RefreshJobData>): Promise<void> {

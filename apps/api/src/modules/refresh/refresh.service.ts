@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, LessThan, Repository } from 'typeorm';
 import { AdvisoryScanService } from '../findings/advisory-scan.service';
 import { IndexingService } from '../history/indexing.service';
 import { RepositoryEntity } from '../repositories/entities/repository.entity';
 import { RefreshQueue } from './refresh.queue';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class RefreshService {
@@ -26,6 +28,19 @@ export class RefreshService {
 
   async refreshAll(): Promise<void> {
     const repositories = await this.repositories.find({ select: { id: true } });
+    await this.queue.add(repositories.map(({ id }) => id));
+  }
+
+  /** Makes up for daily scans that were due while the app was not running. */
+  async refreshOverdue(): Promise<void> {
+    const repositories = await this.repositories.find({
+      select: { id: true },
+      where: [
+        { headSha: IsNull() },
+        { lastScannedAt: IsNull() },
+        { lastScannedAt: LessThan(new Date(Date.now() - DAY_MS)) },
+      ],
+    });
     await this.queue.add(repositories.map(({ id }) => id));
   }
 }

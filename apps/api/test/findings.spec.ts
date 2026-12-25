@@ -4,6 +4,7 @@ import type { OsvAdvisory, PackageVersion } from '../src/modules/findings/osv/os
 import { GitCommandError } from '../src/modules/history/git/git-client';
 import { GitWorkspace } from '../src/modules/history/git/git-workspace';
 import { IndexingService } from '../src/modules/history/indexing.service';
+import { RefreshService } from '../src/modules/refresh/refresh.service';
 import { createTestApp } from './test-app';
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
@@ -52,6 +53,20 @@ describe('Findings and repositories', () => {
   }
   const findings = async (query: Record<string, string> = {}) =>
     (await request(test.server).get('/api/v1/findings').query(query).expect(200)).body;
+
+  it('catches up on repositories whose daily scan was missed', async () => {
+    const [recent, old, never] = await Promise.all(
+      ['recent', 'old', 'never'].map((name) => test.createRepository(name)),
+    );
+    await test.dataSource.query(
+      `UPDATE repositories SET head_sha = 'abc', last_scanned_at = now() - CASE name
+         WHEN 'recent' THEN interval '1 hour' WHEN 'old' THEN interval '25 hours' END`,
+    );
+    await test.app.get(RefreshService, { strict: false }).refreshOverdue();
+    const [queued] = test.queue.add.mock.calls[0] as [string[]];
+    expect(queued.sort()).toEqual([old?.id, never?.id].sort());
+    expect(queued).not.toContain(recent?.id);
+  });
 
   it('opens findings, resolves them once the package leaves, and reopens them', async () => {
     const repository = await test.createRepository('web');

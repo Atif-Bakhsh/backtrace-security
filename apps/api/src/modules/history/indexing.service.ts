@@ -40,13 +40,13 @@ export class IndexingService {
       await this.repositories.update(repository.id, { status: 'indexing', failureCode: null });
       await this.workspace.update(repository, head.sha);
       const gitDir = this.workspace.gitDirOf(repository);
-      const history = await this.reader.read(
-        gitDir,
-        head.sha,
-        repository.source === 'github'
-          ? (blobIds) => this.workspace.fetchBlobs(gitDir, blobIds)
-          : undefined,
-      );
+      const history = await this.reader.read(gitDir, head.sha, {
+        mainLine: head.branch ? { branch: head.branch, fullName: repository.fullName } : null,
+        fetchBlobs:
+          repository.source === 'github'
+            ? (blobIds) => this.workspace.fetchBlobs(gitDir, blobIds)
+            : undefined,
+      });
 
       await this.dataSource.transaction(async (manager) => {
         // Two runs for one repository wait for each other instead of colliding.

@@ -1,8 +1,10 @@
 # Backtrace
 
+[![CI](https://github.com/Atif-Bakhsh/backtrace-security/actions/workflows/ci.yml/badge.svg)](https://github.com/Atif-Bakhsh/backtrace-security/actions/workflows/ci.yml)
+
 **Find out whether a compromised npm package ever reached your code: when, through which pull request, and for how long.**
 
-When a package is hijacked, scanners tell you about the code you have today. They cannot tell you about the version you merged on Monday and replaced on Wednesday. Git remembers. Backtrace reads every past version of `package-lock.json` on the default branch and makes that history searchable.
+When a package is hijacked, scanners tell you about the code you have today. They cannot tell you about the version you merged on Monday and replaced on Wednesday. Git remembers. Backtrace reads the past versions of `package-lock.json` on the default branch and makes that history searchable.
 
 ![Overview listing well-known npm attacks and which repositories each one reached](docs/images/overview.jpg)
 
@@ -12,7 +14,7 @@ The whole app is in English and Arabic:
 
 ## Try it
 
-Requires Node.js 20.19 or newer, pnpm 11, git, and Docker.
+Requires Node.js 22.13 or newer, pnpm 11, git, and Docker.
 
 ```bash
 docker compose up -d
@@ -29,7 +31,7 @@ The four sample repositories have invented teams but use package versions from r
 To run everything in containers instead:
 
 ```bash
-docker compose --profile app up --build -d
+docker compose --profile app up --build -d --wait
 docker compose exec api node dist/scripts/seed-demo.js   # add sample repositories
 ```
 
@@ -52,18 +54,21 @@ flowchart LR
 
 **It reads history with git, not the GitHub API.** A partial clone downloads commits and folders without file contents. One request then fetches only the lockfiles. That avoids API keys and the limit of 60 unauthenticated requests an hour.
 
-**One job does everything.** Adding a repository and the daily scan both run the same refresh: update history if the branch moved, then compare what is installed now with [OSV](https://osv.dev). The job is safe to repeat, and a repository never has two queued at once.
+**One job does everything.** Adding a repository and the daily scan both run the same refresh: update history if the branch moved, then compare what is installed now with [OSV](https://osv.dev). The job is safe to repeat, and a repository never has two queued at once. If the app was off when a daily scan was due, it catches up when it starts.
 
 ## What an answer means
 
 - **Exposed is not breached.** A lockfile shows that a version was specified, not that it was installed or that it ran.
-- **No match is not proof of safety.** Every result says which repositories were searched and where history is incomplete.
-- Dates are when a change reached the default branch. Other branches are not read.
+- **No match is not proof of safety.** Every result says how many repositories were searched and names those with incomplete history.
+- Dates are when a change was merged. Work pushed directly carries its commit date, which can be earlier. Other branches are not read.
+- When someone runs `git pull` on the default branch and pushes the merge, Backtrace recognizes git's own commit message and follows the history that was on the server. If that message was edited, changes behind the merge can be dated late or missed.
 - Pull request numbers come from the commit subjects GitHub writes, so some changes only have a commit.
 
 ## Limits
 
-Public repositories and npm's `package-lock.json` only. There are no user accounts: anyone who can open an instance can add a repository to it. Package names and versions are sent to OSV to look up advisories.
+Public repositories and npm's `package-lock.json` only. For each repository it reads up to 1,500 of the newest commits that changed a `package-lock.json`, and says when older history was left out.
+
+There are no user accounts: anyone who can open an instance can add a repository to it, up to 50. Only someone with access to the server can remove one, with `pnpm --filter @backtrace/api forget owner/name`. The API listens on this computer only unless `HOST` says otherwise. A public instance needs a proxy in front of the web app that overwrites `X-Forwarded-For`, because request limits rely on it. Package names and versions are sent to OSV to look up advisories.
 
 ## Code
 

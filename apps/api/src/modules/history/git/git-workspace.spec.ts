@@ -28,7 +28,9 @@ describe('GitWorkspace', () => {
     await workspace.update(repository, head.sha);
     const gitDir = workspace.gitDirOf(repository);
     const reader = new HistoryReader(git, { maxCommits: 100, maxLockfileBytes: 1_000_000 });
-    const history = await reader.read(gitDir, head.sha, (ids) => workspace.fetchBlobs(gitDir, ids));
+    const history = await reader.read(gitDir, head.sha, {
+      fetchBlobs: (ids) => workspace.fetchBlobs(gitDir, ids),
+    });
     return { head, history };
   }
 

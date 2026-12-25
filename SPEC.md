@@ -21,7 +21,7 @@ Repositories are either public GitHub repositories added by URL or generated sam
 
 1. **Exposed is not breached.** A lockfile proves a version was specified. It does not prove it was installed or that it ran. The copy never says "hacked".
 2. **No match is not "safe".** Every answer reports what was checked, and lists repositories whose history is incomplete.
-3. **Default branch only.** History is read along first parents, so dates mean "when this reached the default branch". Work pushed directly, without a pull request, carries the date it was committed, which can be earlier.
+3. **Default branch only.** History is read along first parents, except that a `git pull` merge on the default branch is followed to its second parent, where the server's history is. Dates mean "when this was merged". Work pushed directly, without a pull request, carries the date it was committed, which can be earlier.
 4. **Never install, never execute.** Lockfiles are parsed as data.
 5. **Do not store author email addresses.**
 
@@ -32,7 +32,7 @@ A lockfile with 1,000 packages changed 500 times would be 500,000 rows if every 
 ## Reading history without an API key
 
 1. `git clone --bare --filter=blob:none --single-branch`: commits and trees, no file contents.
-2. `git log --first-parent --raw`: which commits changed a `package-lock.json`, with blob ids.
+2. `git log --first-parent --raw`: which commits changed a `package-lock.json`, with blob ids. If the history has `git pull` merges, `git rev-list --parents` and `git diff-tree --stdin` do the same along the corrected path.
 3. One `git fetch --stdin` for exactly those blobs.
 4. `git cat-file --batch`: stream them oldest first, keeping one snapshot per lockfile in memory.
 
@@ -177,6 +177,6 @@ They are indexed by the same code as real repositories. Only lockfiles are writt
 - Searching `debug` `4.4.2` names `demo/storefront`, the correct pull request, dates and duration.
 - Searching `flatmap-stream` reports a current exposure.
 - A public GitHub repository can be added by URL and searched.
-- A daily scan records findings from OSV, and resolves them when the package leaves.
+- A daily scan records findings from OSV, and resolves them when the package leaves. Scans missed while the app was off run when it starts.
 - If OSV is unreachable, no finding is resolved.
 - Lint, types, unit tests, database tests and builds pass.

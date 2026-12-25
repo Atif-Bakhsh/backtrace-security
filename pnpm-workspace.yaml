@@ -10,3 +10,7 @@ allowBuilds:
   '@swc/core': false
   esbuild: false
   '@parcel/watcher': false
+
+# bullmq pins an older semver with a known advisory.
+overrides:
+  'bullmq>semver': ^7.8.6

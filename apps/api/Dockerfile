@@ -15,6 +15,6 @@ WORKDIR /app
 COPY --from=build --chown=node:node /app ./
 RUN mkdir /data && chown node:node /data
 USER node
-ENV NODE_ENV=production
+ENV NODE_ENV=production HOST=0.0.0.0
 EXPOSE 3001
 CMD ["sh", "-c", "node_modules/.bin/typeorm migration:run -d dist/database/data-source.js && node dist/main.js"]

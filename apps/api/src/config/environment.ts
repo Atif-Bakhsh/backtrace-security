@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 export type Environment = {
   databaseUrl: string;
   redisUrl: string;
+  host: string;
   port: number;
   dataDir: string;
   trustedProxies: number;
@@ -19,6 +20,8 @@ export function loadEnvironment(): Environment {
   return {
     databaseUrl: required('DATABASE_URL'),
     redisUrl: required('REDIS_URL'),
+    // Not reachable from other machines unless someone asks for it.
+    host: process.env.HOST || '127.0.0.1',
     port: wholeNumber('PORT', 3001),
     dataDir: resolve(process.env.DATA_DIR ?? '.data'),
     trustedProxies: wholeNumber('TRUSTED_PROXIES', 0),

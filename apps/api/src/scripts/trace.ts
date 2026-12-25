@@ -12,7 +12,14 @@ async function trace([directory, packageName, version]: string[]): Promise<void>
   const git = new GitClient(120_000);
   const gitDir = (await git.run(['-C', directory, 'rev-parse', '--absolute-git-dir'])).trim();
   const reader = new HistoryReader(git, { maxCommits: 10_000, maxLockfileBytes: 100_000_000 });
-  const { commits, exposures, snapshotCount } = await reader.read(gitDir, 'HEAD');
+  const ask = async (...args: string[]) =>
+    (await git.run(['--git-dir', gitDir, ...args]).catch(() => '')).trim();
+  const branch = await ask('rev-parse', '--abbrev-ref', 'HEAD');
+  const remote = await ask('config', '--get', 'remote.origin.url');
+  const fullName = /([^/:]+\/[^/]+?)(?:\.git)?\/?$/.exec(remote)?.[1] ?? '';
+  const { commits, exposures, snapshotCount } = await reader.read(gitDir, 'HEAD', {
+    mainLine: { branch, fullName },
+  });
   const commitsBySha = new Map(commits.map((commit) => [commit.sha, commit]));
   const describe = (sha: string) => {
     const commit = commitsBySha.get(sha);
