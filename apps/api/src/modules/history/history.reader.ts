@@ -5,6 +5,7 @@ import {
   type LockfileCommit,
 } from './git/commit-log.parser';
 import type { GitClient } from './git/git-client';
+import { isPullMerge, type MainLine } from './git/pull-merge';
 import { ExposureTracker, type TrackedExposure } from './exposure/exposure-tracker';
 import { parseLockfile, UnreadableLockfileError } from './lockfile/lockfile.parser';
 
@@ -12,6 +13,12 @@ export type HistoryLimits = { maxCommits: number; maxLockfileBytes: number };
 
 /** Makes blobs available locally before they are read. Needed for partial clones. */
 export type BlobFetcher = (blobIds: string[]) => Promise<void>;
+
+export type ReadOptions = {
+  /** Without it, every merge is assumed to have the default branch as its first parent. */
+  mainLine?: MainLine | null;
+  fetchBlobs?: BlobFetcher;
+};
 
 export type LockfileHistory = {
   /** Oldest first. */
@@ -35,8 +42,12 @@ export class HistoryReader {
     private readonly limits: HistoryLimits,
   ) {}
 
-  async read(gitDir: string, head: string, fetchBlobs?: BlobFetcher): Promise<LockfileHistory> {
-    const { commits, isTruncated } = await this.readCommits(gitDir, head);
+  async read(
+    gitDir: string,
+    head: string,
+    { mainLine, fetchBlobs }: ReadOptions = {},
+  ): Promise<LockfileHistory> {
+    const { commits, isTruncated } = await this.readCommits(gitDir, head, mainLine);
     const blobIds = uniqueBlobIds(commits);
     if (blobIds.length > 0) await fetchBlobs?.(blobIds);
     const readable = await this.findReadableBlobs(gitDir, blobIds);
@@ -44,9 +55,15 @@ export class HistoryReader {
     let snapshotCount = 0;
     let skippedSnapshotCount = 0;
 
-    const changes = commits.flatMap(({ sha, changes }) =>
-      changes.map((change) => ({ sha, ...change })),
-    );
+    const changes = commits.flatMap(({ sha, changes }) => {
+      // A lockfile added while another is deleted was probably moved, along with its packages.
+      const deletesOne = changes.some(({ blobId }) => !blobId);
+      return changes.map((change) => ({
+        sha,
+        ...change,
+        existedBefore: change.existedBefore || deletesOne,
+      }));
+    });
     const blobs = this.git.readBlobs(
       gitDir,
       changes.flatMap(({ blobId }) => (blobId && readable.has(blobId) ? [blobId] : [])),
@@ -85,8 +102,22 @@ export class HistoryReader {
     };
   }
 
-  private async readCommits(gitDir: string, head: string) {
-    const output = await this.git.run([
+  private async readCommits(gitDir: string, head: string, mainLine?: MainLine | null) {
+    const pullMerges = mainLine ? await this.findPullMerges(gitDir, head, mainLine) : null;
+    const output = pullMerges?.size
+      ? await this.logAcrossPullMerges(gitDir, head, pullMerges)
+      : await this.logFirstParents(gitDir, head);
+    const commits = parseCommitLog(output)
+      .slice(0, this.limits.maxCommits + 1)
+      .reverse();
+    const [oldest] = commits;
+    const isTruncated = commits.length > this.limits.maxCommits;
+    if (oldest && isTruncated) oldest.changes = await this.listLockfiles(gitDir, oldest.sha);
+    return { commits, isTruncated };
+  }
+
+  private logFirstParents(gitDir: string, head: string): Promise<string> {
+    return this.git.run([
       '--git-dir',
       gitDir,
       '-c',
@@ -104,11 +135,63 @@ export class HistoryReader {
       '--',
       ...LOCKFILES,
     ]);
-    const commits = parseCommitLog(output).reverse();
-    const [oldest] = commits;
-    const isTruncated = commits.length > this.limits.maxCommits;
-    if (oldest && isTruncated) oldest.changes = await this.listLockfiles(gitDir, oldest.sha);
-    return { commits, isTruncated };
+  }
+
+  private async findPullMerges(
+    gitDir: string,
+    head: string,
+    mainLine: MainLine,
+  ): Promise<Set<string>> {
+    const output = await this.git.run([
+      '--git-dir',
+      gitDir,
+      'log',
+      head,
+      '--merges',
+      '--format=%H %s',
+    ]);
+    const merges = output.split('\n').map((line) => line.split(/ (.*)/s));
+    return new Set(
+      merges.flatMap(([sha = '', subject = '']) => (isPullMerge(subject, mainLine) ? [sha] : [])),
+    );
+  }
+
+  /** The same log, except that it continues with the second parent of a pull merge. */
+  private async logAcrossPullMerges(
+    gitDir: string,
+    head: string,
+    pullMerges: Set<string>,
+  ): Promise<string> {
+    const graph = await this.git.run(['--git-dir', gitDir, 'rev-list', '--parents', head]);
+    const commits = graph.split('\n').map((line) => line.split(' '));
+    const parentsOf = new Map(commits.map(([sha, ...parents]) => [sha, parents]));
+
+    const comparisons: string[] = [];
+    let sha = commits[0]?.[0];
+    while (sha) {
+      const previous: string | undefined = parentsOf.get(sha)?.[pullMerges.has(sha) ? 1 : 0];
+      comparisons.push(previous ? `${sha} ${previous}\n` : `${sha}\n`);
+      sha = previous;
+    }
+    return this.git.run(
+      [
+        '--git-dir',
+        gitDir,
+        '-c',
+        'core.quotePath=false',
+        'diff-tree',
+        '--stdin',
+        '--root',
+        '-r',
+        '--no-renames',
+        '--raw',
+        '--no-abbrev',
+        `--format=${COMMIT_LOG_FORMAT}`,
+        '--',
+        ...LOCKFILES,
+      ],
+      comparisons.join(''),
+    );
   }
 
   /**

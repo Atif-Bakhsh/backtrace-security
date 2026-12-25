@@ -98,6 +98,18 @@ describe('parseLockfile', () => {
       expect(lockfile.originOf('b@1.0.0').dependencyPath).toEqual(['a', 'b']);
     });
 
+    it('leaves out the path of a package that is absurdly deep, and stays fast', () => {
+      const chain = Array.from({ length: 20_000 }, (_, i) => [
+        `node_modules/p${i}`,
+        { version: '1.0.0', dependencies: { [`p${i + 1}`]: '*' } },
+      ]);
+      const lockfile = v3({ '': { dependencies: { p0: '*' } }, ...Object.fromEntries(chain) });
+      const started = performance.now();
+      expect(lockfile.originOf('p49@1.0.0').dependencyPath).toHaveLength(50);
+      expect(lockfile.originOf('p50@1.0.0')).toEqual({ isDirect: false, dependencyPath: null });
+      expect(performance.now() - started).toBeLessThan(2_000);
+    });
+
     it('is dev only when every installed copy is', () => {
       const { packages } = v3({
         '': {},

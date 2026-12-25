@@ -13,6 +13,8 @@ type Node = { location: string; name: string; entry: JsonObject };
 type Visit = { node: Node; parent: Visit | null; depth: number };
 
 const NODE_MODULES = 'node_modules/';
+/** Longer paths help nobody, and one path per package of a very deep tree would not fit in memory. */
+const MAX_PATH_LENGTH = 50;
 
 /** The install tree described by the `packages` map of a version 2 or 3 lockfile. */
 export class PackagesTree {
@@ -121,8 +123,12 @@ function dependencyNames({ node, depth }: Visit): string[] {
   return groups.flatMap((group) => (isObject(group) ? Object.keys(group) : []));
 }
 
-/** Null when a step has an impossible name: the path is shown to people, and anyone can write it. */
+/**
+ * Null when the path is too long, or when a step has an impossible name: the path is shown to
+ * people, and anyone can write it.
+ */
 function pathTo(visit: Visit): string[] | null {
+  if (visit.depth > MAX_PATH_LENGTH) return null;
   const path: string[] = [];
   for (let step: Visit | null = visit; step?.parent; step = step.parent)
     path.unshift(step.node.name);
