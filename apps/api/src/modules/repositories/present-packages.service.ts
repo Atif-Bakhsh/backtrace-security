@@ -39,7 +39,7 @@ export class PresentPackagesService {
       .where('lockfile.repositoryId = :repositoryId', { repositoryId })
       .andWhere('exposure.removedCommitId IS NULL');
     if (query.search) {
-      builder.andWhere('strpos(exposure.packageName, :search) > 0', {
+      builder.andWhere('strpos(lower(exposure.packageName), :search) > 0', {
         search: query.search.trim().toLowerCase(),
       });
     }

@@ -258,6 +258,12 @@ describe('Indexing and incident search', () => {
     expect((await list({ search: 'LINT' })).items).toMatchObject([
       { packageName: 'eslint', isDirect: true, openFindingCount: 0 },
     ]);
+
+    repository.git
+      .lock({ JSONStream: '1.3.5' })
+      .commit({ at: '2025-01-03T00:00:00Z', message: 'Three' });
+    await indexing.index(await repository.load());
+    expect((await list({ search: 'JSONStream' })).items).toHaveLength(1);
   });
 
   it.each([
