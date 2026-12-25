@@ -8,7 +8,8 @@ import { ENVIRONMENT } from './config/environment.module';
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   setupApp(app);
-  await app.listen(app.get<Environment>(ENVIRONMENT).port);
+  const { host, port } = app.get<Environment>(ENVIRONMENT);
+  await app.listen(port, host);
 }
 
 void bootstrap();
